@@ -1,3 +1,19 @@
+export type SerializedRange = {
+    start: {
+        path: number[];
+        offset: number;
+    };
+    end: {
+        path: number[];
+        offset: number;
+    };
+};
+/**
+ * Describes a range as child-index paths so it survives the editor's DOM
+ * being re-created (e.g. by an innerHTML re-sync while a dialog is open).
+ */
+export declare const serializeRange: (root: Node, range: Range) => SerializedRange | null;
+export declare const deserializeRange: (root: Node, data: SerializedRange) => Range;
 /**
  * Performs selection manipulation with a callback
  * Used to execute document commands on specific nodes
