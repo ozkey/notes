@@ -66,6 +66,7 @@ Editor/
 **Key Functions:**
 - `withSelectedNode()` - Performs operations on selected text
 - `replaceElementUndoably()` - Replaces DOM elements with undo support
+- `serializeRange()` / `deserializeRange()` - Persist a selection as child-index paths so it can be rebuilt after the editor DOM is re-created (used so link/Bible/highlight insertions land at the caret instead of the end of the document)
 - `replaceNodeWithTextUndoably()` - Replaces nodes with text
 - `removeNodeUndoably()` - Removes nodes with undo support
 
@@ -124,9 +125,8 @@ Editor/
 - `submitBibleBookmark()` - Creates or updates Bible reference link
 
 **Security Features:**
-- Validates URLs before opening (prevents javascript: protocols)
-- Escapes HTML in URLs and text
-- Adds rel="noopener noreferrer" for external links
+- Validates URLs before opening (`canOpenLinkHref`)
+- Escapes double quotes in generated link href/text (note: `rel="noopener noreferrer"` is not currently added)
 
 **When to modify:** When changing link/bookmark behavior
 

@@ -1,5 +1,69 @@
 // Utilities for managing text selection and undo/redo functionality in the editor
 
+export type SerializedRange = {
+  start: { path: number[]; offset: number };
+  end: { path: number[]; offset: number };
+};
+
+const pathFromRoot = (root: Node, node: Node): number[] | null => {
+  const path: number[] = [];
+  let current: Node | null = node;
+  while (current && current !== root) {
+    const parent: Node | null = current.parentNode;
+    if (!parent) return null;
+    path.unshift(Array.prototype.indexOf.call(parent.childNodes, current));
+    current = parent;
+  }
+  return current === root ? path : null;
+};
+
+const nodeFromPath = (root: Node, path: number[]): Node => {
+  let node: Node = root;
+  for (const index of path) {
+    const next = node.childNodes[index];
+    if (!next) break;
+    node = next;
+  }
+  return node;
+};
+
+const clampOffset = (node: Node, offset: number) => {
+  const max =
+    node.nodeType === Node.TEXT_NODE
+      ? (node.textContent || "").length
+      : node.childNodes.length;
+  return Math.min(offset, max);
+};
+
+/**
+ * Describes a range as child-index paths so it survives the editor's DOM
+ * being re-created (e.g. by an innerHTML re-sync while a dialog is open).
+ */
+export const serializeRange = (
+  root: Node,
+  range: Range,
+): SerializedRange | null => {
+  const startPath = pathFromRoot(root, range.startContainer);
+  const endPath = pathFromRoot(root, range.endContainer);
+  if (!startPath || !endPath) return null;
+  return {
+    start: { path: startPath, offset: range.startOffset },
+    end: { path: endPath, offset: range.endOffset },
+  };
+};
+
+export const deserializeRange = (
+  root: Node,
+  data: SerializedRange,
+): Range => {
+  const startNode = nodeFromPath(root, data.start.path);
+  const endNode = nodeFromPath(root, data.end.path);
+  const range = document.createRange();
+  range.setStart(startNode, clampOffset(startNode, data.start.offset));
+  range.setEnd(endNode, clampOffset(endNode, data.end.offset));
+  return range;
+};
+
 /**
  * Performs selection manipulation with a callback
  * Used to execute document commands on specific nodes

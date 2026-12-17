@@ -30,6 +30,9 @@ import {
   replaceElementUndoably,
   replaceNodeWithTextUndoably,
   removeNodeUndoably,
+  serializeRange,
+  deserializeRange,
+  type SerializedRange,
 } from "./selectionUtils";
 import {
   runExec,
@@ -149,6 +152,7 @@ export default function Editor({
 
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
+  const savedPathRef = useRef<SerializedRange | null>(null);
   const activeResizeRef = useRef<ActiveResizeState | null>(null);
 
   /**
@@ -310,6 +314,30 @@ export default function Editor({
     const range = selection.getRangeAt(0);
     if (!editorRef.current.contains(range.commonAncestorContainer)) return;
     savedRangeRef.current = range.cloneRange();
+    savedPathRef.current = serializeRange(editorRef.current, range);
+  };
+
+  /**
+   * Returns the saved range, rebuilding it from its path when the editor DOM
+   * was re-created (which detaches the stored Range and would otherwise make
+   * insertions fall through to the end of the document).
+   */
+  const getSavedRange = (): Range | null => {
+    const editor = editorRef.current;
+    const saved = savedRangeRef.current;
+    if (!editor) return saved;
+    const live =
+      saved &&
+      editor.contains(saved.commonAncestorContainer) &&
+      // innerHTML replacement collapses live ranges onto the editor root
+      (saved.startContainer !== editor ||
+        !savedPathRef.current ||
+        savedPathRef.current.start.path.length === 0);
+    if (saved && live) return saved;
+    if (!savedPathRef.current) return saved;
+    const rebuilt = deserializeRange(editor, savedPathRef.current);
+    savedRangeRef.current = rebuilt;
+    return rebuilt;
   };
 
   /**
@@ -317,9 +345,10 @@ export default function Editor({
    */
   const restoreSelection = () => {
     const selection = window.getSelection();
-    if (!selection || !savedRangeRef.current) return;
+    const range = getSavedRange();
+    if (!selection || !range) return;
     selection.removeAllRanges();
-    selection.addRange(savedRangeRef.current);
+    selection.addRange(range);
   };
 
   /**
@@ -347,8 +376,14 @@ export default function Editor({
   /**
    * Wrapper for insertHtmlAtSelection that includes all required refs
    */
-  const insertHtml = (html: string) => {
-    insertHtmlAtSelection(editorRef, html, syncFromEditor, savedRangeRef.current);
+  const insertHtml = (html: string, options?: { caretAfter?: boolean }) => {
+    insertHtmlAtSelection(
+      editorRef,
+      html,
+      syncFromEditor,
+      getSavedRange(),
+      options,
+    );
   };
 
   /**
@@ -400,6 +435,26 @@ export default function Editor({
   }, [content, sourceMode]);
 
 
+
+  /**
+   * Effect: Track the selection while it is inside the editor so toolbar,
+   * dialog and context-menu insertions always target the latest caret.
+   */
+  useEffect(() => {
+    const onSelectionChange = () => {
+      const editor = editorRef.current;
+      if (!editor || document.activeElement !== editor) return;
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+      const range = selection.getRangeAt(0);
+      if (!editor.contains(range.commonAncestorContainer)) return;
+      savedRangeRef.current = range.cloneRange();
+      savedPathRef.current = serializeRange(editor, range);
+    };
+    document.addEventListener("selectionchange", onSelectionChange);
+    return () =>
+      document.removeEventListener("selectionchange", onSelectionChange);
+  }, [sourceMode]);
 
   /**
    * Effect: Update highlight badge colors when Bible highlights change
@@ -903,7 +958,9 @@ export default function Editor({
         verses={allVerses}
         highlightsByVerse={highlightsByVerse}
         onSelectVerse={(verseNumber, color) => {
-          insertHtml(createHighlightBadgeHtml(verseNumber, color));
+          insertHtml(createHighlightBadgeHtml(verseNumber, color), {
+            caretAfter: true,
+          });
         }}
         onClose={() => setShowHighlightDialog(false)}
         getColorForHighlight={getColorForHighlight}
