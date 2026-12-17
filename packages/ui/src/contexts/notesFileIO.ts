@@ -469,7 +469,7 @@ export async function loadNotesFromFile(
 ): Promise<boolean> {
   try {
     let file: File | null;
-
+    let pickedHandle: any | null = null;
     // @ts-ignore
     if ((window as any).showOpenFilePicker) {
       // @ts-ignore
@@ -482,9 +482,8 @@ export async function loadNotesFromFile(
           },
         ],
       });
-      // Remember the handle so future saves can write back to the same file.
-      fileHandleRef.current = handle;
       file = await handle.getFile();
+      pickedHandle = handle;
     } else {
       const input = document.createElement("input");
       input.type = "file";
@@ -493,6 +492,7 @@ export async function loadNotesFromFile(
 
       file = await new Promise<File | null>((resolve) => {
         input.onchange = () => resolve(input.files ? input.files[0] : null);
+        input.oncancel = () => resolve(null);
       });
     }
 
@@ -545,6 +545,9 @@ export async function loadNotesFromFile(
 
     replaceAllNotes(loadedNotes as any[]);
     replaceAllArticles(loadedArticles as any[]);
+    // Only now remember the new file's handle (null when the plain <input>
+    // fallback was used) so later saves never overwrite the previously open file.
+    fileHandleRef.current = pickedHandle;
     return true;
   } catch (err) {
     if (isAbortError(err)) return false;

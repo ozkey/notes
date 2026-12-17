@@ -33,51 +33,46 @@ describe('SaveOpen', () => {
     confirmSpy.mockRestore();
   });
 
-  it('asks to save before opening when there are unsaved changes and saves if confirmed', async () => {
+  const openWithUnsaved = async (overrides: Record<string, unknown>) => {
+    renderWithContext(<SaveOpen />, { hasUnsavedChanges: true, ...overrides });
+    await userEvent.click(screen.getByRole('button', { name: /^open$/i }));
+    expect(await screen.findByText('Unsaved changes')).toBeInTheDocument();
+  };
+
+  it('Save saves then opens when there are unsaved changes', async () => {
     const saveNotesToFile = jest.fn().mockResolvedValue(true);
     const loadNotesFromFile = jest.fn().mockResolvedValue(true);
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
-    renderWithContext(<SaveOpen />, {
-      hasUnsavedChanges: true,
-      saveNotesToFile,
-      loadNotesFromFile,
-    });
-    await userEvent.click(screen.getByRole('button', { name: /open/i }));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    await openWithUnsaved({ saveNotesToFile, loadNotesFromFile });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(saveNotesToFile).toHaveBeenCalledTimes(1);
     expect(loadNotesFromFile).toHaveBeenCalledTimes(1);
-    confirmSpy.mockRestore();
   });
 
-  it('opens without saving when unsaved changes prompt is declined', async () => {
+  it("Don't save opens without saving", async () => {
     const saveNotesToFile = jest.fn().mockResolvedValue(true);
     const loadNotesFromFile = jest.fn().mockResolvedValue(true);
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(false);
-    renderWithContext(<SaveOpen />, {
-      hasUnsavedChanges: true,
-      saveNotesToFile,
-      loadNotesFromFile,
-    });
-    await userEvent.click(screen.getByRole('button', { name: /open/i }));
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    await openWithUnsaved({ saveNotesToFile, loadNotesFromFile });
+    await userEvent.click(screen.getByRole('button', { name: "Don't save" }));
     expect(saveNotesToFile).not.toHaveBeenCalled();
     expect(loadNotesFromFile).toHaveBeenCalledTimes(1);
-    confirmSpy.mockRestore();
   });
 
-  it('still opens even if save is cancelled', async () => {
+  it('Cancel aborts the open without saving', async () => {
+    const saveNotesToFile = jest.fn().mockResolvedValue(true);
+    const loadNotesFromFile = jest.fn().mockResolvedValue(true);
+    await openWithUnsaved({ saveNotesToFile, loadNotesFromFile });
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(saveNotesToFile).not.toHaveBeenCalled();
+    expect(loadNotesFromFile).not.toHaveBeenCalled();
+  });
+
+  it('does not open if the save is cancelled or fails', async () => {
     const saveNotesToFile = jest.fn().mockResolvedValue(false);
     const loadNotesFromFile = jest.fn().mockResolvedValue(true);
-    const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
-    renderWithContext(<SaveOpen />, {
-      hasUnsavedChanges: true,
-      saveNotesToFile,
-      loadNotesFromFile,
-    });
-    await userEvent.click(screen.getByRole('button', { name: /open/i }));
+    await openWithUnsaved({ saveNotesToFile, loadNotesFromFile });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(saveNotesToFile).toHaveBeenCalledTimes(1);
-    expect(loadNotesFromFile).toHaveBeenCalledTimes(1);
-    confirmSpy.mockRestore();
+    expect(loadNotesFromFile).not.toHaveBeenCalled();
   });
 
   it('calls saveNotesToFile when the save/new-file button is clicked', async () => {

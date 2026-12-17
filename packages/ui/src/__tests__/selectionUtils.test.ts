@@ -3,7 +3,40 @@ import {
   replaceElementUndoably,
   replaceNodeWithTextUndoably,
   removeNodeUndoably,
+  serializeRange,
+  deserializeRange,
 } from "../components/Editor/selectionUtils";
+
+describe("serializeRange / deserializeRange", () => {
+  test("rebuilds the caret after the editor DOM is re-created", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = "<p>one</p><p>hello world</p>";
+    document.body.appendChild(editor);
+    const text = editor.children[1].firstChild as Text;
+    const range = document.createRange();
+    range.setStart(text, 6);
+    range.collapse(true);
+    const saved = serializeRange(editor, range)!;
+
+    const html = editor.innerHTML;
+    editor.innerHTML = html; // collapses the live range onto the editor root
+    expect(range.startContainer).toBe(editor);
+
+    const rebuilt = deserializeRange(editor, saved);
+    expect(rebuilt.startContainer.textContent).toBe("hello world");
+    expect(rebuilt.startOffset).toBe(6);
+    expect(rebuilt.collapsed).toBe(true);
+  });
+
+  test("returns null for ranges outside the root", () => {
+    const editor = document.createElement("div");
+    const other = document.createElement("div");
+    other.textContent = "x";
+    const range = document.createRange();
+    range.selectNodeContents(other);
+    expect(serializeRange(editor, range)).toBeNull();
+  });
+});
 
 function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
