@@ -376,8 +376,14 @@ export default function Editor({
   /**
    * Wrapper for insertHtmlAtSelection that includes all required refs
    */
-  const insertHtml = (html: string) => {
-    insertHtmlAtSelection(editorRef, html, syncFromEditor, getSavedRange());
+  const insertHtml = (html: string, options?: { caretAfter?: boolean }) => {
+    insertHtmlAtSelection(
+      editorRef,
+      html,
+      syncFromEditor,
+      getSavedRange(),
+      options,
+    );
   };
 
   /**
@@ -952,7 +958,9 @@ export default function Editor({
         verses={allVerses}
         highlightsByVerse={highlightsByVerse}
         onSelectVerse={(verseNumber, color) => {
-          insertHtml(createHighlightBadgeHtml(verseNumber, color));
+          insertHtml(createHighlightBadgeHtml(verseNumber, color), {
+            caretAfter: true,
+          });
         }}
         onClose={() => setShowHighlightDialog(false)}
         getColorForHighlight={getColorForHighlight}

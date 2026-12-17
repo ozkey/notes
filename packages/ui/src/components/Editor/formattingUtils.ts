@@ -81,8 +81,13 @@ export const insertHtmlAtSelection = (
   html: string,
   syncFromEditor: () => void,
   preferredRange: Range | null = null,
+  options: { caretAfter?: boolean } = {},
 ) => {
   if (!editorRef.current) return;
+  const CARET_MARKER_ID = "editor-caret-marker";
+  const markerHtml = options.caretAfter
+    ? `<span id="${CARET_MARKER_ID}"></span>`
+    : "";
   editorRef.current.focus();
 
   const isRangeInEditor = (range: Range) =>
@@ -116,9 +121,27 @@ export const insertHtmlAtSelection = (
   } else {
     let insertedWithExec = false;
     try {
-      insertedWithExec = document.execCommand("insertHTML", false, html);
+      insertedWithExec = document.execCommand(
+        "insertHTML",
+        false,
+        html + markerHtml,
+      );
     } catch (e) {
       console.warn("insertHTML command failed:", e);
+    }
+
+    // Browsers can leave the caret before a trailing non-editable node, so
+    // put it explicitly after the inserted content using a temporary marker.
+    const marker = markerHtml
+      ? editorRef.current.querySelector(`#${CARET_MARKER_ID}`)
+      : null;
+    if (marker && selection) {
+      const caret = document.createRange();
+      caret.setStartAfter(marker);
+      caret.collapse(true);
+      marker.remove();
+      selection.removeAllRanges();
+      selection.addRange(caret);
     }
 
     if (!insertedWithExec) {

@@ -282,6 +282,50 @@ describe("insertHtmlAtSelection", () => {
     jest.restoreAllMocks();
   });
 
+  test("places the caret after the inserted highlight badge (insertHTML path)", () => {
+    const div = document.createElement("div");
+    div.innerHTML = "<p>alpha beta</p>";
+    document.body.appendChild(div);
+    const text = div.querySelector("p")!.firstChild as Text;
+    const range = document.createRange();
+    range.setStart(text, 6);
+    range.collapse(true);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    // Simulate a browser that leaves the caret *before* the inserted content.
+    (document as any).execCommand = jest.fn((_c: string, _u: boolean, html: string) => {
+      const r = window.getSelection()!.getRangeAt(0);
+      const tmp = document.createElement("div");
+      tmp.innerHTML = html;
+      const frag = document.createDocumentFragment();
+      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+      r.insertNode(frag);
+      r.collapse(true);
+      return true;
+    });
+
+    insertHtmlAtSelection(
+      makeEditorRef(div),
+      createHighlightBadgeHtml(7, "green"),
+      jest.fn(),
+      range,
+      { caretAfter: true },
+    );
+
+    const caret = window.getSelection()!.getRangeAt(0);
+    expect(caret.collapsed).toBe(true);
+    const badge = div.querySelector(".editor-highlight-badge")!;
+    const inserted = document.createRange();
+    inserted.setStartBefore(badge);
+    inserted.setEnd(caret.startContainer, caret.startOffset);
+    // Everything inserted (badge + " - ") lies before the caret.
+    expect(inserted.toString()).toBe("7 - ");
+    expect(div.textContent).toBe("alpha 7 - beta");
+    expect(div.querySelector("#editor-caret-marker")).toBeNull();
+  });
+
   test("uses insertHTML command for highlighted verse insertion", () => {
     const div = document.createElement("div");
     div.innerHTML = "<p>alpha beta</p>";
