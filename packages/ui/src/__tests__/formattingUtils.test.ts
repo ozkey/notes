@@ -326,7 +326,11 @@ describe("insertHtmlAtSelection", () => {
     expect(div.querySelector("#editor-caret-marker")).toBeNull();
   });
 
-  test("uses insertHTML command for highlighted verse insertion", () => {
+  test("bypasses execCommand for contenteditable=false content and inserts it inline", () => {
+    // Chrome quirk: execCommand("insertHTML") places content containing
+    // contenteditable="false" nodes OUTSIDE the caret's block. insertHtmlAtSelection
+    // routes such content through the Range API instead, which inserts at the
+    // exact range position. (Verified in a real browser by tests/ui/run.js.)
     const div = document.createElement("div");
     div.innerHTML = "<p>alpha beta</p>";
     document.body.appendChild(div);
@@ -345,10 +349,38 @@ describe("insertHtmlAtSelection", () => {
     const badgeHtml = createHighlightBadgeHtml(7, "green");
     insertHtmlAtSelection(editorRef, badgeHtml, syncFromEditor, preferredRange);
 
+    expect(document.execCommand).not.toHaveBeenCalled();
+    // The badge must be inline inside the paragraph, not a sibling of it
+    expect(div.querySelector("p > .editor-highlight-badge")).not.toBeNull();
+    expect(
+      div.querySelectorAll(":scope > .editor-highlight-badge").length,
+    ).toBe(0);
+    expect(div.textContent).toBe("alpha 7 - beta");
+    expect(syncFromEditor).toHaveBeenCalled();
+  });
+
+  test("uses insertHTML command for editable content", () => {
+    const div = document.createElement("div");
+    div.innerHTML = "<p>alpha beta</p>";
+    document.body.appendChild(div);
+    const editorRef = makeEditorRef(div);
+    const syncFromEditor = jest.fn();
+
+    const paragraphText = div.querySelector("p")!.firstChild as Text;
+    const preferredRange = document.createRange();
+    preferredRange.setStart(paragraphText, 6);
+    preferredRange.collapse(true);
+
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(preferredRange);
+
+    insertHtmlAtSelection(editorRef, "<b>bold</b>", syncFromEditor, preferredRange);
+
     expect(document.execCommand).toHaveBeenCalledWith(
       "insertHTML",
       false,
-      badgeHtml,
+      "<b>bold</b>",
     );
     expect(syncFromEditor).toHaveBeenCalled();
   });

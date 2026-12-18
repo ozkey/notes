@@ -4,7 +4,7 @@ import {
   replaceElementUndoably,
   removeNodeUndoably,
 } from "./selectionUtils";
-import { createBibleBookmarkHtml, canOpenLinkHref, getBibleBooks } from "./utils";
+import { createBibleBookmarkHtml, canOpenLinkHref, getBibleBooks, escapeHtml } from "./utils";
 
 /**
  * Submits a link insertion or edit
@@ -36,15 +36,29 @@ export const submitLink = (
   if (!href) return;
 
   const linkText = text.trim() || href;
-  const safeHref = href.replace(/"/g, "&quot;");
-  const safeText = linkText.replace(/"/g, "&quot;");
-  const target = openNewTab ? ' target="_blank"' : "";
-  const html = `<a href="${safeHref}"${target}>${safeText}</a>`;
+  // Bug #1 fix: previously only " was escaped, so text/URLs containing < or >
+  // could break the markup or inject HTML. escapeHtml covers & " < > ' and is
+  // safe inside a double-quoted attribute value.
+  const safeHref = escapeHtml(href);
+  const safeText = escapeHtml(linkText);
+  // Bug #2 fix: rel="noopener noreferrer" prevents the opened page from
+  // reaching back through window.opener (reverse tabnabbing).
+  const targetAttrs = openNewTab
+    ? ' target="_blank" rel="noopener noreferrer"'
+    : "";
+  const html = `<a href="${safeHref}"${targetAttrs}>${safeText}</a>`;
 
   if (editingAnchor) {
     const updated = replaceElement(editingAnchor, (anchor) => {
       anchor.setAttribute("href", href);
-      anchor.setAttribute("target", openNewTab ? "_blank" : "");
+      if (openNewTab) {
+        anchor.setAttribute("target", "_blank");
+        anchor.setAttribute("rel", "noopener noreferrer");
+      } else {
+        // Remove (rather than set to "") so no empty target attribute lingers
+        anchor.removeAttribute("target");
+        anchor.removeAttribute("rel");
+      }
       anchor.textContent = linkText;
     });
     if (updated) syncFromEditor();
@@ -82,7 +96,9 @@ export const openLink = (href: string) => {
   if (!canOpenLinkHref(href)) return;
   const isExternalUrl = /^https?:/.test(href);
   if (isExternalUrl) {
-    window.open(href, "_blank");
+    // Bug #2 fix: "noopener" prevents the opened page from accessing
+    // window.opener (reverse tabnabbing).
+    window.open(href, "_blank", "noopener,noreferrer");
   } else {
     window.location.href = href;
   }

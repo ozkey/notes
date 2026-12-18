@@ -5,7 +5,13 @@ export type SerializedRange = {
   end: { path: number[]; offset: number };
 };
 
-const pathFromRoot = (root: Node, node: Node): number[] | null => {
+/**
+ * Computes the child-index path of a node relative to a root element.
+ * Exported so the Editor component can store DOM positions as plain numbers
+ * (bug #3 fix: storing live DOM nodes in React state goes stale whenever the
+ * editor's innerHTML is re-synced; paths survive DOM re-creation).
+ */
+export const elementPath = (root: Node, node: Node): number[] | null => {
   const path: number[] = [];
   let current: Node | null = node;
   while (current && current !== root) {
@@ -17,7 +23,11 @@ const pathFromRoot = (root: Node, node: Node): number[] | null => {
   return current === root ? path : null;
 };
 
-const nodeFromPath = (root: Node, path: number[]): Node => {
+/**
+ * Re-resolves a child-index path (see elementPath) against the current DOM.
+ * Returns the root itself when the path is empty or stale.
+ */
+export const nodeFromPath = (root: Node, path: number[]): Node => {
   let node: Node = root;
   for (const index of path) {
     const next = node.childNodes[index];
@@ -43,8 +53,8 @@ export const serializeRange = (
   root: Node,
   range: Range,
 ): SerializedRange | null => {
-  const startPath = pathFromRoot(root, range.startContainer);
-  const endPath = pathFromRoot(root, range.endContainer);
+  const startPath = elementPath(root, range.startContainer);
+  const endPath = elementPath(root, range.endContainer);
   if (!startPath || !endPath) return null;
   return {
     start: { path: startPath, offset: range.startOffset },
@@ -52,10 +62,7 @@ export const serializeRange = (
   };
 };
 
-export const deserializeRange = (
-  root: Node,
-  data: SerializedRange,
-): Range => {
+export const deserializeRange = (root: Node, data: SerializedRange): Range => {
   const startNode = nodeFromPath(root, data.start.path);
   const endNode = nodeFromPath(root, data.end.path);
   const range = document.createRange();
@@ -181,9 +188,9 @@ export const replaceNodeWithTextUndoably = (
       return false;
     }
   });
-  
+
   if (replaced) return true;
-  
+
   // Fallback to direct DOM manipulation
   const parent = node.parentNode;
   if (!parent) return false;
@@ -212,9 +219,9 @@ export const removeNodeUndoably = (
       return false;
     }
   });
-  
+
   if (deleted) return true;
-  
+
   // Fallback to direct DOM manipulation
   const parent = node.parentNode;
   if (parent) {

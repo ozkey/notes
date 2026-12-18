@@ -16,24 +16,29 @@ export type EditorProps = {
 };
 
 /**
- * State for the link context menu
- * Tracks position and the anchor element being edited
+ * State for the link context menu.
+ *
+ * Bug #3 fix: the menu stores a child-index `path` (numbers) instead of a live
+ * HTMLAnchorElement. Any innerHTML re-sync of the editor detaches saved DOM
+ * nodes, which made menu actions silently no-op. Paths survive DOM re-creation
+ * and are re-resolved against the current DOM at action time via
+ * `nodeFromPath`/`elementPath` in selectionUtils.
  */
 export type LinkMenuState = {
   x: number;
   y: number;
-  anchor: HTMLAnchorElement;
+  path: number[];
   isBibleLink: boolean;
 };
 
 /**
- * State for the image context menu
- * Tracks position and the image element being edited
+ * State for the image context menu.
+ * See LinkMenuState for why a `path` is stored instead of a live element.
  */
 export type ImageMenuState = {
   x: number;
   y: number;
-  image: HTMLImageElement;
+  path: number[];
 };
 
 /**

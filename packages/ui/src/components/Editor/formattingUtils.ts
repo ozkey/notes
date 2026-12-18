@@ -119,15 +119,43 @@ export const insertHtmlAtSelection = (
       editorRef.current.appendChild(tempDiv.firstChild);
     }
   } else {
+    // Chrome quirk (verified with puppeteer): execCommand("insertHTML") places
+    // content containing contenteditable="false" nodes OUTSIDE the block that
+    // contains the caret (e.g. `<p>d</p><span contenteditable="false">9</span>`)
+    // and leaves the caret at editor level, which breaks Enter-key handling.
+    // The Range API inserts at the exact range position instead, so route
+    // non-editable content through the Range path.
+    const hasNonEditableContent =
+      /contenteditable\s*=\s*["']?false/i.test(html);
+
     let insertedWithExec = false;
-    try {
-      insertedWithExec = document.execCommand(
-        "insertHTML",
-        false,
-        html + markerHtml,
-      );
-    } catch (e) {
-      console.warn("insertHTML command failed:", e);
+    if (!hasNonEditableContent) {
+      try {
+        insertedWithExec = document.execCommand(
+          "insertHTML",
+          false,
+          html + markerHtml,
+        );
+      } catch (e) {
+        console.warn("insertHTML command failed:", e);
+      }
+    }
+
+    if (!insertedWithExec) {
+      // Insert at current selection using Range API
+      range.deleteContents();
+
+      // Create document fragment from HTML string. The caret marker is part of
+      // the fragment here too, so caret handling is identical for both paths.
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = html + markerHtml;
+      const fragment = document.createDocumentFragment();
+      while (tempDiv.firstChild) {
+        fragment.appendChild(tempDiv.firstChild);
+      }
+
+      // Insert the fragment
+      range.insertNode(fragment);
     }
 
     // Browsers can leave the caret before a trailing non-editable node, so
@@ -142,29 +170,12 @@ export const insertHtmlAtSelection = (
       marker.remove();
       selection.removeAllRanges();
       selection.addRange(caret);
-    }
-
-    if (!insertedWithExec) {
-      // Insert at current selection using Range API
-      range.deleteContents();
-
-      // Create document fragment from HTML string
-      const tempDiv = document.createElement('div');
-      tempDiv.innerHTML = html;
-      const fragment = document.createDocumentFragment();
-      while (tempDiv.firstChild) {
-        fragment.appendChild(tempDiv.firstChild);
-      }
-
-      // Insert the fragment
-      range.insertNode(fragment);
-
-      // Move cursor to end of inserted content
+    } else if (!insertedWithExec && selection) {
+      // No caret marker requested: make sure the caret sits at the end of the
+      // inserted content.
       range.collapse(false);
-      if (selection) {
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
+      selection.removeAllRanges();
+      selection.addRange(range);
     }
   }
 

@@ -1,4 +1,11 @@
-import React, { useEffect, useMemo, useRef, useState, useContext } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useContext,
+} from "react";
 import CodeIcon from "@mui/icons-material/Code";
 import BookmarkIcon from "@mui/icons-material/Bookmark";
 import ImageIcon from "@mui/icons-material/Image";
@@ -18,18 +25,15 @@ import type {
 } from "./types";
 
 // Import utilities
+// Bug #10 fix: removed unused imports (escapeHtml, createBibleBookmarkHtml,
+// findParentTag, withSelectedNode, replaceNodeWithTextUndoably,
+// removeNodeUndoably, setImageLayoutStyles, setImageAlignmentStyles,
+// withCurrentCell). Consider enabling noUnusedLocals in tsconfig to catch these.
+import { getBibleBooks, parseBibleBookmarkHash } from "./utils";
 import {
-  escapeHtml,
-  getBibleBooks,
-  parseBibleBookmarkHash,
-  createBibleBookmarkHtml,
-  findParentTag,
-} from "./utils";
-import {
-  withSelectedNode,
+  elementPath,
+  nodeFromPath,
   replaceElementUndoably,
-  replaceNodeWithTextUndoably,
-  removeNodeUndoably,
   serializeRange,
   deserializeRange,
   type SerializedRange,
@@ -44,8 +48,6 @@ import {
 } from "./formattingUtils";
 import {
   updateResizeOverlayFromImage,
-  setImageLayoutStyles,
-  setImageAlignmentStyles,
   applyImageLayout,
   applyImageAlignment,
   removeImage as removeImageUtil,
@@ -58,7 +60,6 @@ import {
   submitBibleBookmark,
 } from "./linkUtils";
 import {
-  withCurrentCell,
   insertTable,
   addTableRow,
   deleteTableRow,
@@ -97,6 +98,10 @@ import "./Editor.css";
  */
 export default function Editor({
   value = "",
+  // NOTE (bug #10): `lastFileSyncDate` is part of the public prop API but is
+  // intentionally ignored here. Reacting to file-sync timestamps would re-sync
+  // editor content underneath the user; sync is driven by explicit value/content
+  // changes only. Kept so existing callers don't break.
   lastFileSyncDate: _lastFileSyncDate,
   onChange,
 }: EditorProps) {
@@ -128,8 +133,10 @@ export default function Editor({
   const [linkUrl, setLinkUrl] = useState("");
   const [linkText, setLinkText] = useState("");
   const [linkOpenNewTab, setLinkOpenNewTab] = useState(false);
-  const [editingLinkAnchor, setEditingLinkAnchor] =
-    useState<HTMLAnchorElement | null>(null);
+  // Bug #3 fix: edit anchors are tracked by child-index path, not live node
+  const [editingLinkPath, setEditingLinkPath] = useState<number[] | null>(
+    null,
+  );
 
   // Bible bookmark dialog state
   const [showBibleDialog, setShowBibleDialog] = useState(false);
@@ -137,8 +144,9 @@ export default function Editor({
   const [bibleChapter, setBibleChapter] = useState("1");
   const [bibleVerse, setBibleVerse] = useState("");
   const [selectedArticleId, setSelectedArticleId] = useState("");
-  const [editingBibleAnchor, setEditingBibleAnchor] =
-    useState<HTMLAnchorElement | null>(null);
+  const [editingBiblePath, setEditingBiblePath] = useState<number[] | null>(
+    null,
+  );
 
   // Highlight dialog state
   const [showHighlightDialog, setShowHighlightDialog] = useState(false);
@@ -154,6 +162,73 @@ export default function Editor({
   const savedRangeRef = useRef<Range | null>(null);
   const savedPathRef = useRef<SerializedRange | null>(null);
   const activeResizeRef = useRef<ActiveResizeState | null>(null);
+  // Bug #4 fix: track the last `value` prop we saw so the sync effect only
+  // adopts genuine external changes (see the value-sync effect below).
+  const lastValueRef = useRef(value || "");
+  const pendingExternalValueRef = useRef<string | null>(null);
+
+  /**
+   * Bug #3 fix: menu/anchor state now stores child-index paths (plain numbers)
+   * instead of live DOM nodes. Every innerHTML re-sync of the editor detaches
+   * previously-stored nodes, which made menu actions silently no-op. Paths
+   * survive DOM re-creation and are re-resolved against the current DOM at
+   * action time via elementPath/nodeFromPath in selectionUtils.
+   */
+  const resolvePathElement = <T extends HTMLElement,>(
+    path: number[],
+  ): T | null => {
+    const editor = editorRef.current;
+    if (!editor || path.length === 0) return null;
+    const node = nodeFromPath(editor, path);
+    return node && node !== editor && editor.contains(node)
+      ? (node as T)
+      : null;
+  };
+
+  const pathOfElement = (node: Element | null): number[] => {
+    const editor = editorRef.current;
+    if (!editor || !node || node === editor) return [];
+    return elementPath(editor, node) ?? [];
+  };
+
+  const closeFloatingMenus = useCallback(() => {
+    setLinkMenu(null);
+    setImageMenu(null);
+    setResizeOverlay(null);
+    setShowTableMenu(false);
+  }, []);
+
+  /**
+   * Bug #8 fix: keep the block-style <select> in sync with the caret so it
+   * reflects the block the user is actually editing (it previously stayed at
+   * whatever was last chosen, ignoring the caret).
+   */
+  const syncHeadingChoiceFromCaret = () => {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || selection.rangeCount === 0) return;
+    const anchorNode = selection.anchorNode;
+    if (!anchorNode) return;
+    let element: HTMLElement | null =
+      anchorNode.nodeType === Node.TEXT_NODE
+        ? anchorNode.parentElement
+        : (anchorNode as HTMLElement);
+    let choice = "p";
+    while (element && element !== editor) {
+      const tag = element.tagName?.toLowerCase();
+      if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "pre") {
+        choice = tag === "pre" ? "code" : tag;
+        break;
+      }
+      if (tag === "blockquote") {
+        const match = element.className.match(/editor-alert-(\w+)/);
+        choice = match ? match[1] : "quote";
+        break;
+      }
+      element = element.parentElement;
+    }
+    setHeadingChoice((previous) => (previous === choice ? previous : choice));
+  };
 
   /**
    * Updates the tag breadcrumb based on current cursor position
@@ -186,6 +261,8 @@ export default function Editor({
     }
 
     setTagBreadcrumb(tags);
+    // Bug #8 fix: keep the block-style select in sync with the caret
+    syncHeadingChoiceFromCaret();
   };
 
   // ============================================================================
@@ -194,11 +271,13 @@ export default function Editor({
 
   const bibleContext = useContext(BibleContext);
   const { tabs, currentTab, articles } = bibleContext;
-  const currentTabState = tabs[currentTab];
+  // Bug #5 fix: tabs[currentTab] can be undefined (stale index after tabs are
+  // closed elsewhere), which used to crash the component. Optional-chain it.
+  const currentTabState = tabs?.[currentTab];
 
   // Get highlights for the current Bible chapter
   const highlights =
-    currentTabState.mode === "bible"
+    currentTabState?.mode === "bible"
       ? bibleContext.getHighlights(
           currentTabState.selectedBook,
           currentTabState.chapterNumber,
@@ -211,7 +290,7 @@ export default function Editor({
    */
   const getAllVersesInChapter = (): number[] => {
     if (
-      currentTabState.mode !== "bible" ||
+      currentTabState?.mode !== "bible" ||
       !currentTabState.selectedBook ||
       !bibleContext.bibleText
     ) {
@@ -222,10 +301,16 @@ export default function Editor({
       (b: any) => b.name === currentTabState.selectedBook,
     );
     const chapter = book?.chapters?.find(
-      (c: any) => c.chapter === currentTabState.chapterNumber,
+      (c: any) =>
+        Number(c.chapter) === Number(currentTabState.chapterNumber),
     );
     if (!chapter || !chapter.verses) return [];
-    return chapter.verses.map((v: any) => parseInt(v.verse, 10));
+    // Bug #5 fix: a malformed verse string produced NaN verse numbers that were
+    // passed straight into the highlight dialog. Filter and sort them.
+    return chapter.verses
+      .map((v: any) => parseInt(v.verse, 10))
+      .filter((verseNumber: number) => Number.isFinite(verseNumber))
+      .sort((a: number, b: number) => a - b);
   };
 
   const highlightsByVerse = new Map(highlights.map((h) => [h.verse, h.color]));
@@ -318,24 +403,30 @@ export default function Editor({
   };
 
   /**
-   * Returns the saved range, rebuilding it from its path when the editor DOM
-   * was re-created (which detaches the stored Range and would otherwise make
-   * insertions fall through to the end of the document).
+   * Returns the most usable saved Range for the editor.
+   *
+   * Bug #9: the original liveness condition was correct but very hard to read,
+   * so this is the same logic expressed explicitly:
+   *  - A saved Range goes stale when an innerHTML re-sync detached the nodes it
+   *    points into (editor.contains(...) is false), or when it was collapsed
+   *    onto the editor root by that re-sync.
+   *  - Stale Ranges are rebuilt from the serialized child-index path.
    */
   const getSavedRange = (): Range | null => {
     const editor = editorRef.current;
     const saved = savedRangeRef.current;
+    const path = savedPathRef.current;
     if (!editor) return saved;
-    const live =
-      saved &&
-      editor.contains(saved.commonAncestorContainer) &&
-      // innerHTML replacement collapses live ranges onto the editor root
-      (saved.startContainer !== editor ||
-        !savedPathRef.current ||
-        savedPathRef.current.start.path.length === 0);
-    if (saved && live) return saved;
-    if (!savedPathRef.current) return saved;
-    const rebuilt = deserializeRange(editor, savedPathRef.current);
+    if (!saved) return path ? deserializeRange(editor, path) : null;
+
+    const detached = !editor.contains(saved.commonAncestorContainer);
+    const collapsedOntoRoot =
+      saved.startContainer === editor && (path?.start.path.length ?? 0) > 0;
+
+    if (!detached && !collapsedOntoRoot) return saved;
+    if (!path) return saved; // detached, but no path recorded; best effort
+
+    const rebuilt = deserializeRange(editor, path);
     savedRangeRef.current = rebuilt;
     return rebuilt;
   };
@@ -397,8 +488,11 @@ export default function Editor({
    * Wrapper for image utility functions
    */
   const updateResizeOverlay = () => {
-    if (imageMenu?.image) {
-      updateResizeOverlayFromImage(imageMenu.image, setResizeOverlay);
+    const image = imageMenu
+      ? resolvePathElement<HTMLImageElement>(imageMenu.path)
+      : null;
+    if (image) {
+      updateResizeOverlayFromImage(image, setResizeOverlay);
     }
   };
 
@@ -408,17 +502,59 @@ export default function Editor({
 
   /**
    * Effect: Synchronize external value prop to editor content
-   * Prevents overwriting user edits while typing
+   *
+   * Bug #4 fix: the previous version wrote `value` into editor.innerHTML on
+   * every isEditing/sourceMode flip. If the parent didn't echo onChange (or
+   * normalized the value), blurring the editor re-ran this effect and clobbered
+   * the user's edits with a stale prop. We now only adopt the prop when it
+   * actually changed since the last time we saw it, and defer adoption while
+   * the editor is focused so the caret isn't disturbed mid-typing.
    */
   useEffect(() => {
-    if (isEditing || sourceMode) return;
     const next = value || "";
-    setContent((previous) => (previous === next ? previous : next));
+    if (next === lastValueRef.current) return;
+    lastValueRef.current = next;
     setSourceDraft(next);
-    if (editorRef.current && editorRef.current.innerHTML !== next) {
-      editorRef.current.innerHTML = next;
+    if (isEditing) {
+      pendingExternalValueRef.current = next;
+      return;
     }
-  }, [value, isEditing, sourceMode]);
+    setContent((previous) => (previous === next ? previous : next));
+  }, [value, isEditing]);
+
+  // Bug #7 fix: floating menus/overlays previously stayed open until the user
+  // re-toggled the triggering button, and kept stale viewport coordinates after
+  // scrolling. Dismiss them on outside pointer-down, Escape, or scroll.
+  // Toolbar presses are allowed through so toggle buttons keep working; the
+  // handlers that open dialogs close the menus explicitly.
+  useEffect(() => {
+    if (!linkMenu && !imageMenu && !showTableMenu) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          ".editor-floating-menu, .editor-menu, .editor-image-resize-overlay, .editor-toolbar",
+        )
+      ) {
+        return;
+      }
+      closeFloatingMenus();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeFloatingMenus();
+    };
+    const onScroll = () => closeFloatingMenus();
+
+    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [linkMenu, imageMenu, showTableMenu, closeFloatingMenus]);
 
   /**
    * Effect: Update editor DOM when content state changes
@@ -492,7 +628,7 @@ export default function Editor({
    * Keeps the overlay positioned correctly as page layout changes
    */
   useEffect(() => {
-    if (!imageMenu?.image) {
+    if (!imageMenu) {
       setResizeOverlay(null);
       return;
     }
@@ -513,14 +649,16 @@ export default function Editor({
    */
   useEffect(() => {
     const onMouseMove = (event: MouseEvent) => {
-      if (!activeResizeRef.current || !imageMenu?.image) return;
+      if (!activeResizeRef.current || !imageMenu) return;
+      const image = resolvePathElement<HTMLImageElement>(imageMenu.path);
+      if (!image) return;
       const deltaX = event.clientX - activeResizeRef.current.startX;
       const nextWidth = Math.max(
         80,
         activeResizeRef.current.startWidth + deltaX,
       );
-      imageMenu.image.style.width = `${Math.round(nextWidth)}px`;
-      imageMenu.image.style.height = "auto";
+      image.style.width = `${Math.round(nextWidth)}px`;
+      image.style.height = "auto";
       updateResizeOverlay();
     };
 
@@ -546,31 +684,39 @@ export default function Editor({
     saveSelection();
     const selection = window.getSelection();
     const text = selection?.toString() || "";
-    setEditingLinkAnchor(null);
+    setEditingLinkPath(null);
     setLinkText(text);
     setLinkUrl("");
     setLinkOpenNewTab(false);
+    closeFloatingMenus();
     setShowLinkDialog(true);
   };
 
   const handleSubmitLink = () => {
+    // Bug #3 fix: resolve the anchor from its path at action time instead of
+    // holding a live node that may have been detached by a DOM re-sync.
+    const anchor =
+      editingLinkPath !== null
+        ? resolvePathElement<HTMLAnchorElement>(editingLinkPath)
+        : null;
     submitLink(
       linkUrl,
       linkText,
       linkOpenNewTab,
-      editingLinkAnchor,
+      anchor,
       editorRef,
       savedRangeRef,
       insertHtml,
       replaceElement,
       syncFromEditor,
     );
-    setEditingLinkAnchor(null);
+    setEditingLinkPath(null);
     setShowLinkDialog(false);
   };
 
   const handleEditLink = (anchor: HTMLAnchorElement) => {
-    setEditingLinkAnchor(anchor);
+    // Bug #3 fix: store the child-index path, not the live node
+    setEditingLinkPath(pathOfElement(anchor));
     setLinkUrl(anchor.getAttribute("href") || "");
     setLinkText(anchor.textContent || "");
     setLinkOpenNewTab(anchor.getAttribute("target") === "_blank");
@@ -578,9 +724,12 @@ export default function Editor({
   };
 
   const handleRemoveLink = () => {
-    if (!linkMenu?.anchor) return;
+    const anchor = linkMenu
+      ? resolvePathElement<HTMLAnchorElement>(linkMenu.path)
+      : null;
+    if (!anchor) return;
     removeLinkUtil(
-      linkMenu.anchor,
+      anchor,
       editorRef,
       savedRangeRef,
       setLinkMenu,
@@ -609,7 +758,8 @@ export default function Editor({
     const href = anchor?.getAttribute("href") || "";
     const parsed = anchor ? parseBibleBookmarkHash(href) : null;
     const matchedArticleId = anchor ? getArticleIdFromHref(href) : null;
-    setEditingBibleAnchor(anchor || null);
+    // Bug #3 fix: store the child-index path, not the live node
+    setEditingBiblePath(anchor ? pathOfElement(anchor) : null);
     setBibleBook(
       parsed?.book && books.includes(parsed.book) ? parsed.book : "",
     );
@@ -635,11 +785,16 @@ export default function Editor({
     )
       return;
 
+    // Bug #3 fix: resolve the anchor from its path at action time
+    const anchor =
+      editingBiblePath !== null
+        ? resolvePathElement<HTMLAnchorElement>(editingBiblePath)
+        : null;
     submitBibleBookmark(
       book,
       chapterNumber,
       verseNumber,
-      editingBibleAnchor,
+      anchor,
       editorRef,
       savedRangeRef,
       insertHtml,
@@ -647,7 +802,7 @@ export default function Editor({
       syncFromEditor,
     );
 
-    setEditingBibleAnchor(null);
+    setEditingBiblePath(null);
     setShowBibleDialog(false);
     setSelectedArticleId("");
   };
@@ -655,18 +810,23 @@ export default function Editor({
   const handleSubmitArticleLink = () => {
     const normalizedArticleId = normalizeArticleId(selectedArticleId);
     if (!normalizedArticleId) return;
+    // Bug #3 fix: resolve the anchor from its path at action time
+    const anchor =
+      editingBiblePath !== null
+        ? resolvePathElement<HTMLAnchorElement>(editingBiblePath)
+        : null;
     submitLink(
       `#${encodeURIComponent(normalizedArticleId)}`,
       `#${normalizedArticleId}`,
       false,
-      editingBibleAnchor,
+      anchor,
       editorRef,
       savedRangeRef,
       insertHtml,
       replaceElement,
       syncFromEditor,
     );
-    setEditingBibleAnchor(null);
+    setEditingBiblePath(null);
     setShowBibleDialog(false);
     setSelectedArticleId("");
   };
@@ -687,9 +847,13 @@ export default function Editor({
     size: "small" | "medium" | "full",
     align: "left" | "center" | "right",
   ) => {
-    if (!imageMenu?.image) return;
+    // Bug #3 fix: resolve the image from its path at action time
+    const image = imageMenu
+      ? resolvePathElement<HTMLImageElement>(imageMenu.path)
+      : null;
+    if (!image) return;
     applyImageLayout(
-      imageMenu.image,
+      image,
       size,
       align,
       editorRef,
@@ -701,9 +865,13 @@ export default function Editor({
   };
 
   const handleApplyImageAlignment = (align: "left" | "center" | "right") => {
-    if (!imageMenu?.image) return;
+    // Bug #3 fix: resolve the image from its path at action time
+    const image = imageMenu
+      ? resolvePathElement<HTMLImageElement>(imageMenu.path)
+      : null;
+    if (!image) return;
     applyImageAlignment(
-      imageMenu.image,
+      image,
       align,
       editorRef,
       savedRangeRef,
@@ -714,9 +882,13 @@ export default function Editor({
   };
 
   const handleRemoveImage = () => {
-    if (!imageMenu?.image) return;
+    // Bug #3 fix: resolve the image from its path at action time
+    const image = imageMenu
+      ? resolvePathElement<HTMLImageElement>(imageMenu.path)
+      : null;
+    if (!image) return;
     removeImageUtil(
-      imageMenu.image,
+      image,
       editorRef,
       savedRangeRef,
       setImageMenu,
@@ -929,24 +1101,53 @@ export default function Editor({
       </div>
 
       {/* Table menu */}
+      {/* Bug #6 fix: preventDefault on mousedown keeps the caret/selection in
+          the editor so table operations targeting the current cell don't no-op */}
       {showTableMenu && (
         <div className="editor-menu">
-          <button type="button" onClick={handleInsertTable}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={handleInsertTable}
+          >
             Insert Table
           </button>
-          <button type="button" onClick={handleAddTableRow}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={handleAddTableRow}
+          >
             Add Row
           </button>
-          <button type="button" onClick={handleDeleteTableRow}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={handleDeleteTableRow}
+          >
             Delete Row
           </button>
-          <button type="button" onClick={handleAddTableColumn}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={handleAddTableColumn}
+          >
             Add Column
           </button>
-          <button type="button" onClick={handleDeleteTableColumn}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={handleDeleteTableColumn}
+          >
             Delete Column
           </button>
-          <button type="button" onClick={handleDeleteTable}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              handleDeleteTable();
+              closeFloatingMenus();
+            }}
+          >
             Delete Table
           </button>
         </div>
@@ -968,7 +1169,7 @@ export default function Editor({
 
       <LinkDialog
         show={showLinkDialog}
-        isEditing={!!editingLinkAnchor}
+        isEditing={editingLinkPath !== null}
         url={linkUrl}
         text={linkText}
         openNewTab={linkOpenNewTab}
@@ -978,13 +1179,13 @@ export default function Editor({
         onSubmit={handleSubmitLink}
         onCancel={() => {
           setShowLinkDialog(false);
-          setEditingLinkAnchor(null);
+          setEditingLinkPath(null);
         }}
       />
 
       <BibleDialog
         show={showBibleDialog}
-        isEditing={!!editingBibleAnchor}
+        isEditing={editingBiblePath !== null}
         book={bibleBook}
         chapter={bibleChapter}
         verse={bibleVerse}
@@ -998,7 +1199,7 @@ export default function Editor({
         onSubmit={handleSubmitBibleBookmark}
         onCancel={() => {
           setShowBibleDialog(false);
-          setEditingBibleAnchor(null);
+          setEditingBiblePath(null);
           setSelectedArticleId("");
         }}
       />
@@ -1007,15 +1208,24 @@ export default function Editor({
       <LinkContextMenu
         menu={linkMenu}
         onOpen={() => {
-          openLink(linkMenu?.anchor.getAttribute("href") || "");
+          const anchor = linkMenu
+            ? resolvePathElement<HTMLAnchorElement>(linkMenu.path)
+            : null;
+          openLink(anchor?.getAttribute("href") || "");
           setLinkMenu(null);
         }}
         onEdit={() => {
-          handleEditLink(linkMenu!.anchor);
+          const anchor = linkMenu
+            ? resolvePathElement<HTMLAnchorElement>(linkMenu.path)
+            : null;
+          if (anchor) handleEditLink(anchor);
           setLinkMenu(null);
         }}
         onEditBible={() => {
-          editBibleLink(linkMenu!.anchor);
+          const anchor = linkMenu
+            ? resolvePathElement<HTMLAnchorElement>(linkMenu.path)
+            : null;
+          if (anchor) editBibleLink(anchor);
           setLinkMenu(null);
         }}
         onRemove={handleRemoveLink}
@@ -1037,10 +1247,14 @@ export default function Editor({
         overlay={resizeOverlay}
         onResizeStart={(event) => {
           event.preventDefault();
-          if (!imageMenu?.image) return;
+          // Bug #3 fix: resolve the image from its path at action time
+          const image = imageMenu
+            ? resolvePathElement<HTMLImageElement>(imageMenu.path)
+            : null;
+          if (!image) return;
           activeResizeRef.current = {
             startX: event.clientX,
-            startWidth: imageMenu.image.getBoundingClientRect().width,
+            startWidth: image.getBoundingClientRect().width,
           };
         }}
       />
@@ -1064,8 +1278,22 @@ export default function Editor({
           }}
           onBlur={() => {
             setIsEditing(false);
-            syncFromEditor();
+            // Bug #4 fix: adopt a pending external value change that arrived
+            // while the editor was focused, instead of clobbering user edits
+            // with a stale `value` prop.
+            const pending = pendingExternalValueRef.current;
+            pendingExternalValueRef.current = null;
+            if (pending !== null) {
+              if (editorRef.current && editorRef.current.innerHTML !== pending) {
+                editorRef.current.innerHTML = pending;
+              }
+              emitContent(pending);
+            } else {
+              syncFromEditor();
+            }
             setTagBreadcrumb([]);
+            setHeadingChoice("p");
+            closeFloatingMenus();
           }}
           onBeforeInput={() => {
             ensureParagraphStructure();
@@ -1079,11 +1307,12 @@ export default function Editor({
             // Delete image when pressing Backspace or Delete with image selected
             if (event.key !== "Backspace" && event.key !== "Delete") return;
             const editor = editorRef.current;
-            if (
-              !imageMenu?.image ||
-              !editor ||
-              !editor.contains(imageMenu.image)
-            ) {
+            // Bug #3 fix: resolve the image from its path so this guard works
+            // even after a DOM re-sync detached the original node.
+            const image = imageMenu
+              ? resolvePathElement<HTMLImageElement>(imageMenu.path)
+              : null;
+            if (!image || !editor || !editor.contains(image)) {
               return;
             }
             event.preventDefault();
@@ -1105,8 +1334,9 @@ export default function Editor({
             const image = element.closest("img");
             if (image instanceof HTMLImageElement) {
               const rect = image.getBoundingClientRect();
+              // Bug #3 fix: store the child-index path, not the live node
               setImageMenu({
-                image,
+                path: pathOfElement(image),
                 x: rect.left,
                 y: rect.bottom + 6,
               });
@@ -1128,8 +1358,9 @@ export default function Editor({
             const isArticleLink = getArticleIdFromHref(href) !== null;
             event.preventDefault();
             const rect = anchor.getBoundingClientRect();
+            // Bug #3 fix: store the child-index path, not the live node
             setLinkMenu({
-              anchor,
+              path: pathOfElement(anchor),
               x: rect.left,
               y: rect.bottom + 6,
               isBibleLink: parseBibleBookmarkHash(href) !== null || isArticleLink,

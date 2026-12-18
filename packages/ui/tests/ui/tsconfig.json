@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false
+  },
+  "include": ["harness.tsx", "../../src/**/*"],
+  "exclude": ["node_modules", "../../src/**/*.test.ts", "../../src/**/*.test.tsx", "../../src/**/__tests__/**", "../../src/jest.setup.ts"]
+}

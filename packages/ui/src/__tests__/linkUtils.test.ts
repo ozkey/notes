@@ -67,7 +67,8 @@ describe("submitLink", () => {
 
     submitLink("https://example.com", "Example", true, null, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
 
-    expect(insertHtml).toHaveBeenCalledWith('<a href="https://example.com" target="_blank">Example</a>');
+    // Bug #2 fix: new-tab links also get rel="noopener noreferrer"
+    expect(insertHtml).toHaveBeenCalledWith('<a href="https://example.com" target="_blank" rel="noopener noreferrer">Example</a>');
   });
 
   test("calls replaceElement and syncFromEditor when editing anchor with success", () => {
@@ -277,14 +278,16 @@ describe("openLink", () => {
   test("calls window.open for https:// URL", () => {
     const openSpy = jest.spyOn(window, "open").mockImplementation(() => null);
     openLink("https://example.com");
-    expect(openSpy).toHaveBeenCalledWith("https://example.com", "_blank");
+    // Bug #2 fix: window.open is called with noopener/noreferrer features
+    expect(openSpy).toHaveBeenCalledWith("https://example.com", "_blank", "noopener,noreferrer");
     openSpy.mockRestore();
   });
 
   test("calls window.open for http:// URL", () => {
     const openSpy = jest.spyOn(window, "open").mockImplementation(() => null);
     openLink("http://example.com");
-    expect(openSpy).toHaveBeenCalledWith("http://example.com", "_blank");
+    // Bug #2 fix: window.open is called with noopener/noreferrer features
+    expect(openSpy).toHaveBeenCalledWith("http://example.com", "_blank", "noopener,noreferrer");
     openSpy.mockRestore();
   });
 

@@ -1,7 +1,7 @@
 // Utilities for image handling, resizing, and alignment
 
 import { replaceElementUndoably, removeNodeUndoably } from "./selectionUtils";
-import { compressToWebPSmall } from "./utils";
+import { compressToWebPSmall, escapeHtml } from "./utils";
 
 /**
  * Updates the resize overlay position and dimensions based on image position
@@ -160,8 +160,10 @@ export const insertImages = async (
   );
   for (const file of imageFiles) {
     const dataUrl = await compressToWebPSmall(file);
+    // Bug #1 fix: previously only " was escaped, so a filename containing <
+    // or > corrupted the markup. escapeHtml covers & " < > '.
     insertHtmlAtSelection(
-      `<img src="${dataUrl}" alt="${file.name.replace(/"/g, "&quot;")}" class="editor-image" data-original-format="${file.type.replace(/"/g, "&quot;")}" />`,
+      `<img src="${dataUrl}" alt="${escapeHtml(file.name)}" class="editor-image" data-original-format="${escapeHtml(file.type)}" />`,
     );
   }
 };
