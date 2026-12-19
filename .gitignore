@@ -31,3 +31,8 @@ npm-debug.log*
 /packages/ui/coverage/clover.xml
 /packages/ui/coverage/coverage-final.json
 /packages/ui/coverage/lcov.info
+
+# Playwright
+test-results/
+playwright-report/
+playwright/.cache/
