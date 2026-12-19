@@ -251,12 +251,12 @@ describe("submitLink", () => {
 // ─── removeLink ───────────────────────────────────────────────────────────────
 
 describe("removeLink", () => {
-  test("removes anchor, sets link menu to null, calls syncFromEditor", () => {
+  test("unwraps the anchor, keeping its text, and resets menu state (ticket 002)", () => {
     const editor = document.createElement("div");
-    const anchor = document.createElement("a");
-    anchor.textContent = "Link";
-    editor.appendChild(anchor);
+    editor.innerHTML =
+      '<p><a href="https://example.com">example link</a></p>';
     document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
 
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
@@ -265,8 +265,25 @@ describe("removeLink", () => {
 
     removeLink(anchor, makeEditorRef(editor), makeSavedRangeRef(), setLinkMenu, syncFromEditor);
 
+    expect(editor.querySelector("a")).toBeNull();
+    expect(editor.innerHTML).toBe("<p>example link</p>");
     expect(setLinkMenu).toHaveBeenCalledWith(null);
     expect(syncFromEditor).toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
+
+  test("keeps nested markup inside the anchor as plain descendants", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML =
+      '<p><a href="#Matthew:1:3"><b>Matthew 1:3</b></a></p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    removeLink(anchor, makeEditorRef(editor), makeSavedRangeRef(), jest.fn(), jest.fn());
+
+    expect(editor.innerHTML).toBe("<p><b>Matthew 1:3</b></p>");
     jest.restoreAllMocks();
   });
 });

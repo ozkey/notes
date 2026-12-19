@@ -1,3 +1,5 @@
+**STATUS: FIXED** — `deleteTable` (`packages/ui/src/components/Editor/tableUtils.ts`) now removes the live table via `removeNodeUndoably` instead of mutating a detached draft clone, and syncs the editor afterwards.
+
 # Editor: "Delete Table" table menu action does nothing
 
 The table tools menu offers a "Delete Table" button, but clicking it never

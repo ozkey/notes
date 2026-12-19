@@ -1,3 +1,5 @@
+**STATUS: FIXED** — the image file input now has the `multiple` attribute, so several images can be inserted in one picker action.
+
 # Editor: Image file input does not allow selecting multiple files at once
 
 The toolbar image picker uses `<input type="file" accept="image/*">`

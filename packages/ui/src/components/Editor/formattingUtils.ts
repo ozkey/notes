@@ -182,6 +182,80 @@ const reparentEscapedInlineNodes = (
 };
 
 /**
+ * Id used for the temporary caret-marker span that insertHtmlAtSelection
+ * injects to position the cursor after non-editable content.
+ */
+export const CARET_MARKER_ID = "editor-caret-marker";
+
+/**
+ * Whether a node is a non-block-level element that should not sit directly
+ * under the editor root (e.g. an escaped highlight badge).
+ */
+const isStrayRootNode = (node: Node): boolean =>
+  node.nodeType === Node.TEXT_NODE
+    ? (node.textContent ?? "").trim() !== ""
+    : node.nodeType === Node.ELEMENT_NODE && !isBlockLevelNode(node);
+
+/**
+ * Normalizes stray content that escaped to the editor root.
+ *
+ * Chrome's native undo/redo replays raw DOM mutations recorded from
+ * execCommand("insertHTML"), bypassing the JS repair performed right after
+ * the command (see insertHtmlAtSelection / reparentEscapedInlineNodes).
+ * Native Redo therefore re-inserts contenteditable="false" nodes as root-level
+ * siblings of the enclosing block, plus the temporary caret-marker span that
+ * was part of the same insertHTML payload (ticket 006). This function keeps
+ * the editor root clean regardless of what produced the mutation:
+ *  - removes any caret-marker span that resurfaced
+ *  - moves runs of stray inline content back into the preceding block
+ *    (or the first block when nothing precedes it)
+ */
+export const normalizeEditorRoot = (editor: HTMLElement): void => {
+  // Native redo replays the whole insertHTML payload including the temporary
+  // caret marker; drop any marker that reappeared.
+  editor
+    .querySelectorAll(`#${CARET_MARKER_ID}`)
+    .forEach((marker) => marker.remove());
+
+  const children = Array.from(editor.childNodes);
+  const firstBlock = children.find(isBlockLevelNode) as HTMLElement | undefined;
+
+  let lastBlock: HTMLElement | null = null;
+  let run: Node[] = [];
+
+  const flushRun = () => {
+    if (run.length === 0) return;
+    // Stray content that precedes every block belongs at the start of the
+    // first block; content after a block is appended to that block.
+    const prepend = lastBlock === null;
+    const target = lastBlock ?? firstBlock ?? null;
+    if (target) {
+      const fragment = document.createDocumentFragment();
+      for (const node of run) fragment.appendChild(node);
+      if (prepend) target.insertBefore(fragment, target.firstChild);
+      else target.appendChild(fragment);
+    } else {
+      // No block to host the content: wrap it in a fresh paragraph.
+      const paragraph = document.createElement("p");
+      for (const node of run) paragraph.appendChild(node);
+      editor.appendChild(paragraph);
+    }
+    run = [];
+  };
+
+  for (const node of children) {
+    if (isBlockLevelNode(node)) {
+      flushRun();
+      lastBlock = node as HTMLElement;
+    } else if (isStrayRootNode(node)) {
+      run.push(node);
+    }
+    // Whitespace-only text and comment nodes are left where they are.
+  }
+  flushRun();
+};
+
+/**
  * Inserts HTML at the current selection and positions cursor at end
  * Uses modern Range API instead of deprecated execCommand
  * @param editorRef - Reference to the editor element
@@ -196,7 +270,6 @@ export const insertHtmlAtSelection = (
   options: { caretAfter?: boolean } = {},
 ) => {
   if (!editorRef.current) return;
-  const CARET_MARKER_ID = "editor-caret-marker";
   const markerHtml = options.caretAfter
     ? `<span id="${CARET_MARKER_ID}"></span>`
     : "";
@@ -320,6 +393,9 @@ export const getColorForHighlight = (color: string): string => {
 
 /**
  * Creates HTML for a verse highlight badge
+ * The separator uses non-breaking spaces so Chrome's insertHTML whitespace
+ * normalization cannot swallow the spaces around the dash at block
+ * boundaries (ticket 007).
  * @param verseNumber - The verse number to display
  * @param color - The highlight color
  * @returns HTML string for the badge
@@ -328,5 +404,5 @@ export const createHighlightBadgeHtml = (
   verseNumber: number,
   color: string,
 ): string => {
-  return `<span class="editor-highlight-badge" data-color="${color}" contenteditable="false">${verseNumber}</span> - `;
+  return `<span class="editor-highlight-badge" data-color="${color}" contenteditable="false">${verseNumber}</span>\u00A0-\u00A0`;
 };

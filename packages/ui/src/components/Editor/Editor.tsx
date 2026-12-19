@@ -39,6 +39,7 @@ import {
   runFormatBlock,
   applyAlertVariant,
   insertHtmlAtSelection,
+  normalizeEditorRoot,
   getColorForHighlight,
   createHighlightBadgeHtml,
 } from "./formattingUtils";
@@ -435,6 +436,23 @@ export default function Editor({
   }, [content, sourceMode]);
 
 
+
+  /**
+   * Effect: Keep the editor root clean after browser-driven DOM changes.
+   * Native undo/redo replays the raw execCommand("insertHTML") mutations,
+   * bypassing the JS repair in insertHtmlAtSelection: Redo re-inserts
+   * contenteditable="false" nodes as root-level siblings of the caret's
+   * block plus the temporary caret-marker span (ticket 006). A
+   * MutationObserver reapplies the same normalization on any root-level
+   * mutation, regardless of what produced it.
+   */
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || sourceMode) return;
+    const observer = new MutationObserver(() => normalizeEditorRoot(editor));
+    observer.observe(editor, { childList: true });
+    return () => observer.disconnect();
+  }, [sourceMode]);
 
   /**
    * Effect: Track the selection while it is inside the editor so toolbar,
@@ -885,6 +903,9 @@ export default function Editor({
             <input
               type="file"
               accept="image/*"
+              multiple
+              title="Insert image"
+              aria-label="Insert image"
               onChange={(event) => {
                 if (!event.target.files?.length) return;
                 void handleInsertImages(event.target.files);

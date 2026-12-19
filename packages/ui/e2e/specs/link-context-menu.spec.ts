@@ -31,10 +31,7 @@ test.describe("Link context menu", () => {
     ).toBeVisible();
   });
 
-  // KNOWN EDITOR BUG — see tickets/002: "Remove" deletes the link text along
-  // with the link instead of unwrapping it. Marked as test.fail() so the suite
-  // stays green and flips (signalling the bug is fixed) once resolved.
-  test.fail("Remove unwraps the link and keeps the text", async ({ page }) => {
+  test("Remove unwraps the link and keeps the text", async ({ page }) => {
     await editorContent(page).locator("a").click();
     await floatingMenu(page).getByRole("button", { name: "Remove" }).click();
 

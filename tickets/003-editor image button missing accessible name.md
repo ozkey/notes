@@ -1,3 +1,5 @@
+**STATUS: FIXED** — the file input now carries `aria-label="Insert image"` (plus `title`), so the control appears in the accessibility tree as a named "Insert image" button.
+
 # Editor: Image toolbar button has no accessible name
 
 The image picker in the editor toolbar is implemented as a

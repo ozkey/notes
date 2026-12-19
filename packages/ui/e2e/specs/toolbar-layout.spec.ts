@@ -28,15 +28,14 @@ test.describe("Toolbar layout", () => {
     await expect(rows.nth(0).getByLabel("Headings and block styles")).toBeVisible();
 
     // Row 2: link, Bible link, highlighted verse, image, table, source.
-    // NOTE: the image picker (a label wrapping a hidden file input) is exposed
-    // as an extra unnamed button in the accessibility tree — see ticket 003.
+    // The image picker (a label wrapping a hidden file input) is exposed as
+    // a named button (ticket 003).
     const row2Buttons = rows.nth(1).getByRole("button");
     await expect(row2Buttons).toHaveCount(6);
     await expect(row2Buttons.nth(0)).toHaveAttribute("aria-label", "Insert link");
     await expect(row2Buttons.nth(1)).toHaveAttribute("aria-label", "Insert Bible link");
     await expect(row2Buttons.nth(2)).toHaveAttribute("aria-label", "Add highlighted verse");
-    // Unnamed image button (a11y gap, tracked in tickets/003)
-    await expect(row2Buttons.nth(3)).not.toHaveAttribute("aria-label");
+    await expect(row2Buttons.nth(3)).toHaveAttribute("aria-label", "Insert image");
     await expect(row2Buttons.nth(4)).toHaveAttribute("aria-label", "Table tools");
     await expect(row2Buttons.nth(5)).toHaveAttribute(
       "aria-label",

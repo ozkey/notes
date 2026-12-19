@@ -3,6 +3,7 @@ import {
   replaceElementUndoably,
   replaceNodeWithTextUndoably,
   removeNodeUndoably,
+  unwrapNodeUndoably,
   serializeRange,
   deserializeRange,
 } from "../components/Editor/selectionUtils";
@@ -270,6 +271,71 @@ describe("removeNodeUndoably", () => {
 
     const result = removeNodeUndoably(detachedSpan, makeEditorRef(editor));
     expect(result).toBe(false);
+    jest.restoreAllMocks();
+  });
+});
+
+// ─── unwrapNodeUndoably ───────────────────────────────────────────────────────
+
+describe("unwrapNodeUndoably", () => {
+  test("replaces an anchor with its text content (ticket 002)", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = '<p><a href="https://example.com">example link</a></p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    const result = unwrapNodeUndoably(anchor, makeEditorRef(editor));
+
+    expect(result).toBe(true);
+    expect(editor.querySelector("a")).toBeNull();
+    expect(editor.innerHTML).toBe("<p>example link</p>");
+    jest.restoreAllMocks();
+  });
+
+  test("preserves all descendant nodes, not just text", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML =
+      '<p>before <a href="#x"><b>bold</b> and <i>italic</i></a> after</p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    expect(unwrapNodeUndoably(anchor, makeEditorRef(editor))).toBe(true);
+    expect(editor.innerHTML).toBe(
+      "<p>before <b>bold</b> and <i>italic</i> after</p>",
+    );
+    jest.restoreAllMocks();
+  });
+
+  test("merges text nodes split apart by the unwrap", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = '<p>hello<a href="#x"> world</a>!</p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    expect(unwrapNodeUndoably(anchor, makeEditorRef(editor))).toBe(true);
+    expect(editor.innerHTML).toBe("<p>hello world!</p>");
+    // The surrounding text must be a single merged text node.
+    const paragraph = editor.querySelector("p")!;
+    expect(paragraph.childNodes).toHaveLength(1);
+    jest.restoreAllMocks();
+  });
+
+  test("returns false for a detached node", () => {
+    const editor = document.createElement("div");
+    document.body.appendChild(editor);
+    const detachedAnchor = document.createElement("a");
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    expect(unwrapNodeUndoably(detachedAnchor, makeEditorRef(editor))).toBe(
+      false,
+    );
     jest.restoreAllMocks();
   });
 });

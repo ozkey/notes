@@ -1,3 +1,5 @@
+**STATUS: FIXED** — `removeLink` now unwraps the anchor via the new `unwrapNodeUndoably` helper (`packages/ui/src/components/Editor/selectionUtils.ts`, `linkUtils.ts`), keeping the link text as plain text.
+
 # Editor: Link context menu "Remove" deletes the link text along with the link
 
 Clicking a link in the editor opens the link context menu. The "Remove"

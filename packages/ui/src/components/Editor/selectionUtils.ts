@@ -192,6 +192,35 @@ export const replaceNodeWithTextUndoably = (
 };
 
 /**
+ * Unwraps a node, replacing it with its children so its text content is
+ * preserved (e.g. removing a link keeps the link text as plain text).
+ * Unlike removeNodeUndoably, which deletes the node and everything inside
+ * it, this keeps the descendant content (ticket 002).
+ * @param node - The node to unwrap
+ * @param editorRef - Reference to the editor element
+ * @returns True if the unwrap was successful
+ */
+export const unwrapNodeUndoably = (
+  node: Node,
+  editorRef: React.RefObject<HTMLDivElement | null>,
+): boolean => {
+  const parent = node.parentNode;
+  if (!parent || !node.isConnected) return false;
+
+  // Keep focus in the editor before mutating so the browser's editing
+  // state (and undo stack) stays coherent, matching the other helpers.
+  if (editorRef.current) editorRef.current.focus();
+
+  while (node.firstChild) {
+    parent.insertBefore(node.firstChild, node);
+  }
+  parent.removeChild(node);
+  // Merge text nodes split apart by the unwrap.
+  parent.normalize();
+  return true;
+};
+
+/**
  * Removes a node from the DOM
  * Uses Range API instead of deprecated execCommand
  * @param node - The node to remove

@@ -1,6 +1,6 @@
 // Utilities for table manipulation (insert, add/remove rows and columns)
 
-import { replaceElementUndoably } from "./selectionUtils";
+import { replaceElementUndoably, removeNodeUndoably } from "./selectionUtils";
 import { findParentTag } from "./utils";
 
 /**
@@ -138,7 +138,30 @@ export const deleteTableColumn = (
 };
 
 /**
+ * Finds the table containing the current selection, or null when the
+ * caret is not inside a table.
+ */
+const findCurrentTable = (
+  editorRef: React.RefObject<HTMLDivElement | null>,
+): HTMLTableElement | null => {
+  if (!editorRef.current) return null;
+  const selection = window.getSelection();
+  const node = selection?.anchorNode || null;
+  const cell =
+    findParentTag(node, editorRef.current, "TD") ||
+    findParentTag(node, editorRef.current, "TH");
+  if (!cell) return null;
+  const table = cell.parentElement?.closest("table");
+  return table instanceof HTMLTableElement ? table : null;
+};
+
+/**
  * Deletes the entire table containing the current cell
+ * Removes the live table via the undoable selection path (ticket 005).
+ * Unlike the row/column operations, this cannot go through
+ * replaceElementUndoably: that helper clones the element, applies the
+ * mutation to the detached draft and compares outerHTML — a mutation that
+ * removes the table entirely can never be expressed that way.
  * @param editorRef - Reference to the editor element
  * @param savedRangeRef - Reference to store the current selection
  * @param syncFromEditor - Callback to sync content
@@ -148,8 +171,8 @@ export const deleteTable = (
   savedRangeRef: React.RefObject<Range | null>,
   syncFromEditor: () => void,
 ) => {
-  const result = withCurrentCell(editorRef, savedRangeRef, (table) => {
-    table.remove();
-  });
-  if (result) syncFromEditor();
+  const table = findCurrentTable(editorRef);
+  if (!table) return;
+  const removed = removeNodeUndoably(table, editorRef);
+  if (removed) syncFromEditor();
 };

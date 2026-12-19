@@ -75,10 +75,9 @@ test.describe("Table tools", () => {
     await expect(editorContent(page).locator("table tr").first().locator("td")).toHaveCount(2);
   });
 
-  // KNOWN EDITOR BUG — see tickets/005: "Delete Table" mutates the detached
-  // draft clone in replaceElementUndoably, so the live table is never removed.
-  // Marked as test.fail() so the suite stays green and flips once fixed.
-  test.fail("Delete Table removes the whole table", async ({ page }) => {
+  // Fixed (tickets/005): "Delete Table" now removes the live table via the
+  // undoable selection path instead of mutating a detached draft clone.
+  test("Delete Table removes the whole table", async ({ page }) => {
     await insertTable(page);
     await putCaretInFirstCell(page);
     await openTableMenu(page);

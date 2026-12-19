@@ -1,3 +1,5 @@
+**STATUS: FIXED** — a MutationObserver on the editor (`packages/ui/src/components/Editor/Editor.tsx`) reapplies root normalization (`normalizeEditorRoot` in `packages/ui/src/components/Editor/formattingUtils.ts`) after native undo/redo replays raw insertHTML mutations.
+
 # Editor: Redo re-inserts highlighted verse badge outside the paragraph (and leaves a caret-marker span behind)
 
 After inserting a highlighted verse badge, Undo removes it cleanly, but

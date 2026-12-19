@@ -2,7 +2,7 @@
 
 import {
   replaceElementUndoably,
-  removeNodeUndoably,
+  unwrapNodeUndoably,
 } from "./selectionUtils";
 import { createBibleBookmarkHtml, canOpenLinkHref, getBibleBooks } from "./utils";
 
@@ -54,7 +54,8 @@ export const submitLink = (
 };
 
 /**
- * Removes a link from the editor
+ * Removes a link from the editor, unwrapping the anchor so its text
+ * content is kept as plain text (ticket 002)
  * @param anchor - The anchor element to remove
  * @param editorRef - Reference to the editor element
  * @param savedRangeRef - Reference to selection state
@@ -68,7 +69,7 @@ export const removeLink = (
   setLinkMenu: (state: any) => void,
   syncFromEditor: () => void,
 ) => {
-  removeNodeUndoably(anchor, editorRef);
+  unwrapNodeUndoably(anchor, editorRef);
   setLinkMenu(null);
   syncFromEditor();
 };

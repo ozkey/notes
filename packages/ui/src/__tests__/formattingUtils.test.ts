@@ -5,6 +5,7 @@ import {
   getColorForHighlight,
   createHighlightBadgeHtml,
   applyAlertVariant,
+  normalizeEditorRoot,
 } from "../components/Editor/formattingUtils";
 
 function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
@@ -65,6 +66,15 @@ describe("createHighlightBadgeHtml", () => {
   test("includes editor-highlight-badge class", () => {
     const html = createHighlightBadgeHtml(1, "blue");
     expect(html).toContain('class="editor-highlight-badge"');
+  });
+
+  test("separates the badge from following text with non-breaking spaces (ticket 007)", () => {
+    // Chrome's insertHTML whitespace normalization swallows regular spaces
+    // at block boundaries; the separator must use &nbsp; so the space
+    // around the dash always survives.
+    const html = createHighlightBadgeHtml(3, "white");
+    expect(html).toContain("</span>\u00A0-\u00A0");
+    expect(html).not.toContain("</span> - ");
   });
 });
 
@@ -320,9 +330,11 @@ describe("insertHtmlAtSelection", () => {
     const inserted = document.createRange();
     inserted.setStartBefore(badge);
     inserted.setEnd(caret.startContainer, caret.startOffset);
-    // Everything inserted (badge + " - ") lies before the caret.
-    expect(inserted.toString()).toBe("7 - ");
-    expect(div.textContent).toBe("alpha 7 - beta");
+    // Everything inserted (badge + "\u00A0-\u00A0" separator) lies before
+    // the caret. The separator uses non-breaking spaces so Chrome cannot
+    // collapse them at block boundaries (ticket 007).
+    expect(inserted.toString()).toBe("7\u00A0-\u00A0");
+    expect(div.textContent).toBe("alpha 7\u00A0-\u00A0beta");
     expect(div.querySelector("#editor-caret-marker")).toBeNull();
   });
 
@@ -444,8 +456,99 @@ describe("applyAlertVariant", () => {
 
     applyAlertVariant(editorRef, "warning", syncFromEditor);
 
-    // syncFromEditor is called once by runFormatBlock but not the second time in applyAlertVariant
+    // syncFromEditor is called once by runExec but not the second time in applyAlertVariant
     expect(syncFromEditor).toHaveBeenCalledTimes(1);
     jest.restoreAllMocks();
+  });
+});
+
+// ─── normalizeEditorRoot ───────────────────────────────────────────────────────
+
+describe("normalizeEditorRoot", () => {
+  function makeEditor(html: string): HTMLDivElement {
+    const editor = document.createElement("div");
+    editor.innerHTML = html;
+    document.body.appendChild(editor);
+    return editor;
+  }
+
+  test("moves an escaped badge back into the preceding block (ticket 006)", () => {
+    const editor = makeEditor(
+      '<p>Hello</p><span class="editor-highlight-badge" contenteditable="false">3</span> - ',
+    );
+
+    normalizeEditorRoot(editor);
+
+    expect(editor.innerHTML).toBe(
+      '<p>Hello<span class="editor-highlight-badge" contenteditable="false">3</span> - </p>',
+    );
+  });
+
+  test("removes a stray caret-marker span left by native redo", () => {
+    const editor = makeEditor(
+      '<p>Hello</p><span id="editor-caret-marker"></span>',
+    );
+
+    normalizeEditorRoot(editor);
+
+    expect(editor.querySelector("#editor-caret-marker")).toBeNull();
+    expect(editor.innerHTML).toBe("<p>Hello</p>");
+  });
+
+  test("repairs the exact DOM state native redo produces (ticket 006)", () => {
+    const editor = makeEditor(
+      '<p>Hello</p><span class="editor-highlight-badge" data-color="white" contenteditable="false">3</span> - <span id="editor-caret-marker"></span>',
+    );
+
+    normalizeEditorRoot(editor);
+
+    expect(editor.innerHTML).toBe(
+      '<p>Hello<span class="editor-highlight-badge" data-color="white" contenteditable="false">3</span> - </p>',
+    );
+  });
+
+  test("moves escaped content that precedes every block into the first block", () => {
+    const editor = makeEditor(
+      '<span contenteditable="false">3</span> - <p>Hello</p>',
+    );
+
+    normalizeEditorRoot(editor);
+
+    expect(editor.innerHTML).toBe(
+      '<p><span contenteditable="false">3</span> - Hello</p>',
+    );
+  });
+
+  test("wraps stray content in a paragraph when the editor has no blocks", () => {
+    const editor = makeEditor(
+      '<span contenteditable="false">3</span> - ',
+    );
+
+    normalizeEditorRoot(editor);
+
+    expect(editor.innerHTML).toBe(
+      '<p><span contenteditable="false">3</span> - </p>',
+    );
+  });
+
+  test("leaves whitespace-only text and block content untouched", () => {
+    const html = "<p>One</p>\n<p>Two</p><!-- note -->";
+    const editor = makeEditor(html);
+
+    normalizeEditorRoot(editor);
+
+    expect(editor.innerHTML).toBe(html);
+  });
+
+  test("is idempotent", () => {
+    const editor = makeEditor(
+      '<p>Hello</p><span contenteditable="false">3</span> - <span id="editor-caret-marker"></span>',
+    );
+
+    normalizeEditorRoot(editor);
+    const once = editor.innerHTML;
+    normalizeEditorRoot(editor);
+
+    expect(editor.innerHTML).toBe(once);
   });
 });

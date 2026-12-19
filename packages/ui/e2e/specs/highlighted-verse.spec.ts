@@ -72,8 +72,9 @@ test.describe("highlighted verse insertion position", () => {
     await page.keyboard.type("Hello");
     await insertVerse3(page);
     // The badge must land inside the paragraph at the caret, not as a stray
-    // sibling of the paragraph (ticket 001, problem 1).
-    await expect(editorHtml(page)).resolves.toEqual(`<p>Hello${BADGE_3} - </p>`);
+    // sibling of the paragraph (ticket 001, problem 1). The separator uses
+    // non-breaking spaces so Chrome cannot collapse them (ticket 007).
+    await expect(editorHtml(page)).resolves.toEqual(`<p>Hello${BADGE_3}&nbsp;-&nbsp;</p>`);
   });
 
   test("inserts the badge inside the paragraph of an empty editor", async ({
@@ -82,7 +83,7 @@ test.describe("highlighted verse insertion position", () => {
     await openEditor(page, { mode: "bible" });
     await editorContent(page).click();
     await insertVerse3(page);
-    await expect(editorHtml(page)).resolves.toEqual(`<p>${BADGE_3} - </p>`);
+    await expect(editorHtml(page)).resolves.toEqual(`<p>${BADGE_3}&nbsp;-&nbsp;</p>`);
   });
 
   test("inserts the badge at the start of existing text", async ({ page }) => {
@@ -90,8 +91,9 @@ test.describe("highlighted verse insertion position", () => {
     await editorContent(page).click();
     await page.keyboard.press("Home");
     await insertVerse3(page);
+    // The separator spaces survive even at the block start (ticket 007).
     await expect(editorHtml(page)).resolves.toEqual(
-      `<p>${BADGE_3}&nbsp;-Existing text</p>`,
+      `<p>${BADGE_3}&nbsp;- Existing text</p>`,
     );
   });
 
@@ -105,7 +107,7 @@ test.describe("highlighted verse insertion position", () => {
     await page.keyboard.type("XX ");
     await insertVerse3(page);
     await expect(editorHtml(page)).resolves.toEqual(
-      `<p>XX&nbsp;${BADGE_3} - Hello</p>`,
+      `<p>XX&nbsp;${BADGE_3}&nbsp;-&nbsp;Hello</p>`,
     );
   });
 
@@ -117,7 +119,7 @@ test.describe("highlighted verse insertion position", () => {
     await page.keyboard.press("End");
     await insertVerse3(page);
     await expect(editorHtml(page)).resolves.toEqual(
-      `<p>One${BADGE_3} - </p><p>Two</p>`,
+      `<p>One${BADGE_3}&nbsp;-&nbsp;</p><p>Two</p>`,
     );
   });
 
@@ -135,7 +137,7 @@ test.describe("highlighted verse insertion position", () => {
     // Each Enter must move the caret into a fresh paragraph (ticket 001,
     // problem 2) instead of leaving the caret behind.
     await expect(editorHtml(page)).resolves.toEqual(
-      `<p>Hello${BADGE_3} - </p><p>World</p><p>More</p>`,
+      `<p>Hello${BADGE_3}&nbsp;-&nbsp;</p><p>World</p><p>More</p>`,
     );
   });
 
@@ -146,5 +148,28 @@ test.describe("highlighted verse insertion position", () => {
     await insertVerse3(page);
     await toolbarButton(page, "Undo").click();
     await expect(editorHtml(page)).resolves.toEqual("<p>Hello</p>");
+  });
+
+  test("redo re-inserts the badge inside the paragraph, leaving no caret marker (ticket 006)", async ({
+    page,
+  }) => {
+    await openEditor(page, { mode: "bible" });
+    await editorContent(page).click();
+    await page.keyboard.type("Hello");
+    await insertVerse3(page);
+    await expect(editorHtml(page)).resolves.toEqual(`<p>Hello${BADGE_3}&nbsp;-&nbsp;</p>`);
+
+    // Undo removes the badge cleanly...
+    await toolbarButton(page, "Undo").click();
+    await expect(editorHtml(page)).resolves.toEqual("<p>Hello</p>");
+
+    // ...and Redo must re-apply the insertion exactly as the original
+    // insert produced it: the badge inline inside the paragraph, with no
+    // stray #editor-caret-marker left in the DOM (ticket 006).
+    await toolbarButton(page, "Redo").click();
+    await expect(editorHtml(page)).resolves.toEqual(`<p>Hello${BADGE_3}&nbsp;-&nbsp;</p>`);
+    await expect(
+      editorContent(page).locator("#editor-caret-marker"),
+    ).toHaveCount(0);
   });
 });
