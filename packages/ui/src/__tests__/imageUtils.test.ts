@@ -9,7 +9,9 @@ import {
 } from "../components/Editor/imageUtils";
 import * as utils from "../components/Editor/utils";
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -32,8 +34,14 @@ describe("updateResizeOverlayFromImage", () => {
     document.body.appendChild(image);
 
     jest.spyOn(image, "getBoundingClientRect").mockReturnValue({
-      left: 10, top: 20, width: 100, height: 50,
-      right: 110, bottom: 70, x: 10, y: 20,
+      left: 10,
+      top: 20,
+      width: 100,
+      height: 50,
+      right: 110,
+      bottom: 70,
+      x: 10,
+      y: 20,
       toJSON: jest.fn(),
     } as any);
 
@@ -41,7 +49,10 @@ describe("updateResizeOverlayFromImage", () => {
     updateResizeOverlayFromImage(image, setResizeOverlay);
 
     expect(setResizeOverlay).toHaveBeenCalledWith({
-      left: 10, top: 20, width: 100, height: 50,
+      left: 10,
+      top: 20,
+      width: 100,
+      height: 50,
     });
   });
 });
@@ -109,7 +120,14 @@ describe("removeImage", () => {
     const setResizeOverlay = jest.fn();
     const syncFromEditor = jest.fn();
 
-    removeImage(img, makeEditorRef(editor), makeSavedRangeRef(), setImageMenu, setResizeOverlay, syncFromEditor);
+    removeImage(
+      img,
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      setImageMenu,
+      setResizeOverlay,
+      syncFromEditor,
+    );
 
     expect(setImageMenu).toHaveBeenCalledWith(null);
     expect(setResizeOverlay).toHaveBeenCalledWith(null);
@@ -131,7 +149,16 @@ describe("applyImageLayout", () => {
     const updateResizeOverlay = jest.fn();
     const syncFromEditor = jest.fn();
 
-    applyImageLayout(img, "small", "left", makeEditorRef(editor), makeSavedRangeRef(), setImageMenu, updateResizeOverlay, syncFromEditor);
+    applyImageLayout(
+      img,
+      "small",
+      "left",
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      setImageMenu,
+      updateResizeOverlay,
+      syncFromEditor,
+    );
 
     expect(setImageMenu).not.toHaveBeenCalled();
     expect(syncFromEditor).not.toHaveBeenCalled();
@@ -158,7 +185,16 @@ describe("applyImageLayout", () => {
     const updateResizeOverlay = jest.fn();
     const syncFromEditor = jest.fn();
 
-    applyImageLayout(img, "medium", "center", makeEditorRef(editor), makeSavedRangeRef(), setImageMenu, updateResizeOverlay, syncFromEditor);
+    applyImageLayout(
+      img,
+      "medium",
+      "center",
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      setImageMenu,
+      updateResizeOverlay,
+      syncFromEditor,
+    );
 
     // nextImage might not be null since we provide real DOM
     // Just verify no errors thrown
@@ -178,7 +214,15 @@ describe("applyImageAlignment", () => {
     const updateResizeOverlay = jest.fn();
     const syncFromEditor = jest.fn();
 
-    applyImageAlignment(img, "right", makeEditorRef(editor), makeSavedRangeRef(), setImageMenu, updateResizeOverlay, syncFromEditor);
+    applyImageAlignment(
+      img,
+      "right",
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      setImageMenu,
+      updateResizeOverlay,
+      syncFromEditor,
+    );
 
     expect(setImageMenu).not.toHaveBeenCalled();
     expect(syncFromEditor).not.toHaveBeenCalled();
@@ -195,12 +239,16 @@ describe("insertImages", () => {
     const textFile = new File(["content"], "doc.txt", { type: "text/plain" });
     const imageFile = new File(["data"], "img.png", { type: "image/png" });
 
-    jest.spyOn(utils, "compressToWebPSmall").mockResolvedValue("data:image/webp;base64,mock");
+    jest
+      .spyOn(utils, "compressToWebPSmall")
+      .mockResolvedValue("data:image/webp;base64,mock");
 
     await insertImages([textFile, imageFile], editorRef, insertHtml);
 
     expect(insertHtml).toHaveBeenCalledTimes(1);
-    expect(insertHtml).toHaveBeenCalledWith(expect.stringContaining('src="data:image/webp;base64,mock"'));
+    expect(insertHtml).toHaveBeenCalledWith(
+      expect.stringContaining('src="data:image/webp;base64,mock"'),
+    );
     (utils.compressToWebPSmall as jest.Mock).mockRestore();
   });
 
@@ -211,7 +259,9 @@ describe("insertImages", () => {
     const img1 = new File(["data1"], "a.png", { type: "image/png" });
     const img2 = new File(["data2"], "b.jpg", { type: "image/jpeg" });
 
-    jest.spyOn(utils, "compressToWebPSmall").mockResolvedValue("data:image/webp;base64,mock");
+    jest
+      .spyOn(utils, "compressToWebPSmall")
+      .mockResolvedValue("data:image/webp;base64,mock");
 
     await insertImages([img1, img2], editorRef, insertHtml);
 
@@ -223,9 +273,13 @@ describe("insertImages", () => {
     const insertHtml = jest.fn();
     const editorRef = makeEditorRef(document.createElement("div"));
 
-    const imgFile = new File(["data"], 'my "test" image.png', { type: "image/png" });
+    const imgFile = new File(["data"], 'my "test" image.png', {
+      type: "image/png",
+    });
 
-    jest.spyOn(utils, "compressToWebPSmall").mockResolvedValue("data:image/webp;base64,mock");
+    jest
+      .spyOn(utils, "compressToWebPSmall")
+      .mockResolvedValue("data:image/webp;base64,mock");
 
     await insertImages([imgFile], editorRef, insertHtml);
 

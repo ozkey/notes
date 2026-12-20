@@ -39,7 +39,9 @@ describe("serializeRange / deserializeRange", () => {
   });
 });
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -110,9 +112,14 @@ describe("replaceElementUndoably", () => {
     const span = document.createElement("span");
     document.body.appendChild(span);
 
-    const result = replaceElementUndoably(span, makeEditorRef(null), makeSavedRangeRef(), (d) => {
-      d.textContent = "changed";
-    });
+    const result = replaceElementUndoably(
+      span,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      (d) => {
+        d.textContent = "changed";
+      },
+    );
     expect(result).toBeNull();
   });
 
@@ -122,9 +129,14 @@ describe("replaceElementUndoably", () => {
     const span = document.createElement("span");
     // span is not appended to DOM
 
-    const result = replaceElementUndoably(span, makeEditorRef(editor), makeSavedRangeRef(), (d) => {
-      d.textContent = "changed";
-    });
+    const result = replaceElementUndoably(
+      span,
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      (d) => {
+        d.textContent = "changed";
+      },
+    );
     expect(result).toBeNull();
   });
 
@@ -142,7 +154,9 @@ describe("replaceElementUndoably", () => {
       span,
       makeEditorRef(editor),
       makeSavedRangeRef(),
-      (_d) => { /* no change */ }
+      (_d) => {
+        /* no change */
+      },
     );
     expect(result).toBeNull();
     jest.restoreAllMocks();
@@ -164,7 +178,9 @@ describe("replaceElementUndoably", () => {
       span,
       makeEditorRef(editor),
       makeSavedRangeRef(),
-      (d) => { d.textContent = "changed"; }
+      (d) => {
+        d.textContent = "changed";
+      },
     );
 
     expect(result).not.toBeNull();
@@ -193,7 +209,11 @@ describe("replaceNodeWithTextUndoably", () => {
     const sel = mockSelection(span, range);
     jest.spyOn(window, "getSelection").mockReturnValue(sel as any);
 
-    const result = replaceNodeWithTextUndoably(span, makeEditorRef(editor), "new text");
+    const result = replaceNodeWithTextUndoably(
+      span,
+      makeEditorRef(editor),
+      "new text",
+    );
     expect(result).toBe(true);
     jest.restoreAllMocks();
   });
@@ -208,7 +228,11 @@ describe("replaceNodeWithTextUndoably", () => {
     // Return null selection to force withSelectedNode failure
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
-    const result = replaceNodeWithTextUndoably(span, makeEditorRef(editor), "fallback text");
+    const result = replaceNodeWithTextUndoably(
+      span,
+      makeEditorRef(editor),
+      "fallback text",
+    );
     expect(result).toBe(true);
     jest.restoreAllMocks();
   });
@@ -222,7 +246,11 @@ describe("replaceNodeWithTextUndoably", () => {
 
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
-    const result = replaceNodeWithTextUndoably(span, makeEditorRef(editor), "text");
+    const result = replaceNodeWithTextUndoably(
+      span,
+      makeEditorRef(editor),
+      "text",
+    );
     expect(result).toBe(false);
     jest.restoreAllMocks();
   });

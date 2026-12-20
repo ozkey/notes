@@ -145,14 +145,19 @@ describe("extractCrossReferenceChapterKeys", () => {
 
   test("extracts only first part from ranged reference", () => {
     // normalizeReferenceRange strips the '-Rev...' part
-    expect(extractCrossReferenceChapterKeys("Gen.1.1-Rev.2.3")).toEqual(["Gen.1"]);
+    expect(extractCrossReferenceChapterKeys("Gen.1.1-Rev.2.3")).toEqual([
+      "Gen.1",
+    ]);
   });
 
   test("extracts multiple chapter keys from comma-separated references", () => {
     // After normalizeReferenceRange, comma-separated refs are joined
     // single string like "Gen.1.1,Rev.2.3" - the range normalizer splits on '-' not ','
     // So both matches appear
-    expect(extractCrossReferenceChapterKeys("Gen.1.1,Rev.2.3")).toEqual(["Gen.1", "Rev.2"]);
+    expect(extractCrossReferenceChapterKeys("Gen.1.1,Rev.2.3")).toEqual([
+      "Gen.1",
+      "Rev.2",
+    ]);
   });
 
   test("returns empty array for reference without dots", () => {

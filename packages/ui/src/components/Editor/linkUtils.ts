@@ -1,10 +1,11 @@
 // Utilities for link and Bible bookmark handling
 
+import { replaceElementUndoably, unwrapNodeUndoably } from "./selectionUtils";
 import {
-  replaceElementUndoably,
-  unwrapNodeUndoably,
-} from "./selectionUtils";
-import { createBibleBookmarkHtml, canOpenLinkHref, getBibleBooks } from "./utils";
+  createBibleBookmarkHtml,
+  canOpenLinkHref,
+  getBibleBooks,
+} from "./utils";
 
 /**
  * Submits a link insertion or edit
@@ -120,8 +121,7 @@ export const submitBibleBookmark = (
     const updated = replaceElement(editingAnchor, (anchor) => {
       const wrapper = document.createElement("div");
       wrapper.innerHTML = createBibleBookmarkHtml(selection);
-      const replacement =
-        wrapper.firstElementChild as HTMLAnchorElement | null;
+      const replacement = wrapper.firstElementChild as HTMLAnchorElement | null;
       if (!replacement) return;
       anchor.setAttribute("href", replacement.getAttribute("href") || "#");
       anchor.textContent = replacement.textContent || "";

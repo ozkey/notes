@@ -14,28 +14,40 @@ import { NoteEntry, ArticleEntry } from "../contexts/BibleTypes";
 describe("setNoteForBookChapter", () => {
   test("appends new note when book/chapter not found", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     setNoteForBookChapter(mockSetNotes, "Genesis", 1, "Hello");
 
     const result = capturedUpdater!([]);
-    expect(result).toEqual([{ book: "Genesis", chapterNumber: 1, text: "Hello" }]);
+    expect(result).toEqual([
+      { book: "Genesis", chapterNumber: 1, text: "Hello" },
+    ]);
   });
 
   test("updates existing note for matching book/chapter", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
-    const existing: NoteEntry[] = [{ book: "Genesis", chapterNumber: 1, text: "Old text" }];
+    const existing: NoteEntry[] = [
+      { book: "Genesis", chapterNumber: 1, text: "Old text" },
+    ];
     setNoteForBookChapter(mockSetNotes, "Genesis", 1, "New text");
 
     const result = capturedUpdater!(existing);
-    expect(result).toEqual([{ book: "Genesis", chapterNumber: 1, text: "New text" }]);
+    expect(result).toEqual([
+      { book: "Genesis", chapterNumber: 1, text: "New text" },
+    ]);
   });
 
   test("only updates the matched entry, leaving others unchanged", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: NoteEntry[] = [
       { book: "Genesis", chapterNumber: 1, text: "First" },
@@ -50,12 +62,16 @@ describe("setNoteForBookChapter", () => {
 
   test("works with null book", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     setNoteForBookChapter(mockSetNotes, null, 1, "General note");
 
     const result = capturedUpdater!([]);
-    expect(result).toEqual([{ book: null, chapterNumber: 1, text: "General note" }]);
+    expect(result).toEqual([
+      { book: null, chapterNumber: 1, text: "General note" },
+    ]);
   });
 });
 
@@ -65,7 +81,9 @@ describe("replaceAllNotes", () => {
   test("replaces notes with given entries", () => {
     const mockSetNotes = jest.fn();
     const mockSetRefreshDate = jest.fn();
-    const entries: NoteEntry[] = [{ book: "Genesis", chapterNumber: 1, text: "text" }];
+    const entries: NoteEntry[] = [
+      { book: "Genesis", chapterNumber: 1, text: "text" },
+    ];
 
     replaceAllNotes(mockSetNotes, mockSetRefreshDate, entries);
 
@@ -87,8 +105,11 @@ describe("replaceAllNotes", () => {
 
 describe("setArticleById", () => {
   test("appends new article when id not found", () => {
-    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null = null;
-    const mockSetArticles = jest.fn((fn: any) => { capturedUpdater = fn; });
+    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null =
+      null;
+    const mockSetArticles = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     setArticleById(mockSetArticles, "intro", "Introduction text");
 
@@ -97,8 +118,11 @@ describe("setArticleById", () => {
   });
 
   test("updates existing article with matching id", () => {
-    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null = null;
-    const mockSetArticles = jest.fn((fn: any) => { capturedUpdater = fn; });
+    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null =
+      null;
+    const mockSetArticles = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: ArticleEntry[] = [{ id: "intro", text: "Old" }];
     setArticleById(mockSetArticles, "intro", "New");
@@ -108,8 +132,11 @@ describe("setArticleById", () => {
   });
 
   test("normalizes the id before storing (strips # and replaces spaces)", () => {
-    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null = null;
-    const mockSetArticles = jest.fn((fn: any) => { capturedUpdater = fn; });
+    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null =
+      null;
+    const mockSetArticles = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     setArticleById(mockSetArticles, "#My Article", "text");
 
@@ -119,8 +146,11 @@ describe("setArticleById", () => {
   });
 
   test("matches existing article by normalized id (case-insensitive)", () => {
-    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null = null;
-    const mockSetArticles = jest.fn((fn: any) => { capturedUpdater = fn; });
+    let capturedUpdater: ((prev: ArticleEntry[]) => ArticleEntry[]) | null =
+      null;
+    const mockSetArticles = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: ArticleEntry[] = [{ id: "my-article", text: "Old" }];
     setArticleById(mockSetArticles, "My Article", "New");
@@ -160,22 +190,36 @@ describe("replaceAllArticles", () => {
 describe("setHighlight", () => {
   test("creates new note entry with highlight when no existing entry", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     setHighlight(mockSetNotes, "Genesis", 1, 5, "green");
 
     const result = capturedUpdater!([]);
     expect(result).toEqual([
-      { book: "Genesis", chapterNumber: 1, text: "", highlights: [{ verse: 5, color: "green" }] },
+      {
+        book: "Genesis",
+        chapterNumber: 1,
+        text: "",
+        highlights: [{ verse: 5, color: "green" }],
+      },
     ]);
   });
 
   test("appends highlight to existing entry without that verse", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: NoteEntry[] = [
-      { book: "Genesis", chapterNumber: 1, text: "text", highlights: [{ verse: 3, color: "blue" }] },
+      {
+        book: "Genesis",
+        chapterNumber: 1,
+        text: "text",
+        highlights: [{ verse: 3, color: "blue" }],
+      },
     ];
     setHighlight(mockSetNotes, "Genesis", 1, 5, "green");
 
@@ -186,10 +230,17 @@ describe("setHighlight", () => {
 
   test("updates highlight color for existing verse", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: NoteEntry[] = [
-      { book: "Genesis", chapterNumber: 1, text: "text", highlights: [{ verse: 5, color: "blue" }] },
+      {
+        book: "Genesis",
+        chapterNumber: 1,
+        text: "text",
+        highlights: [{ verse: 5, color: "blue" }],
+      },
     ];
     setHighlight(mockSetNotes, "Genesis", 1, 5, "red");
 
@@ -200,9 +251,13 @@ describe("setHighlight", () => {
 
   test("handles entry with no highlights array", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
-    const existing: NoteEntry[] = [{ book: "Genesis", chapterNumber: 1, text: "text" }];
+    const existing: NoteEntry[] = [
+      { book: "Genesis", chapterNumber: 1, text: "text" },
+    ];
     setHighlight(mockSetNotes, "Genesis", 1, 5, "green");
 
     const result = capturedUpdater!(existing);
@@ -215,7 +270,9 @@ describe("setHighlight", () => {
 describe("removeHighlight", () => {
   test("removes the specified highlight", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: NoteEntry[] = [
       {
@@ -236,10 +293,17 @@ describe("removeHighlight", () => {
 
   test("sets highlights to undefined when no highlights remain", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: NoteEntry[] = [
-      { book: "Genesis", chapterNumber: 1, text: "text", highlights: [{ verse: 5, color: "green" }] },
+      {
+        book: "Genesis",
+        chapterNumber: 1,
+        text: "text",
+        highlights: [{ verse: 5, color: "green" }],
+      },
     ];
     removeHighlight(mockSetNotes, "Genesis", 1, 5);
 
@@ -249,10 +313,17 @@ describe("removeHighlight", () => {
 
   test("leaves entry unchanged when book/chapter not found", () => {
     let capturedUpdater: ((prev: NoteEntry[]) => NoteEntry[]) | null = null;
-    const mockSetNotes = jest.fn((fn: any) => { capturedUpdater = fn; });
+    const mockSetNotes = jest.fn((fn: any) => {
+      capturedUpdater = fn;
+    });
 
     const existing: NoteEntry[] = [
-      { book: "Genesis", chapterNumber: 1, text: "text", highlights: [{ verse: 5, color: "green" }] },
+      {
+        book: "Genesis",
+        chapterNumber: 1,
+        text: "text",
+        highlights: [{ verse: 5, color: "green" }],
+      },
     ];
     removeHighlight(mockSetNotes, "Exodus", 1, 5);
 
@@ -266,9 +337,16 @@ describe("removeHighlight", () => {
 describe("getHighlights", () => {
   test("returns highlights for matching book/chapter", () => {
     const notes: NoteEntry[] = [
-      { book: "Genesis", chapterNumber: 1, text: "text", highlights: [{ verse: 5, color: "green" }] },
+      {
+        book: "Genesis",
+        chapterNumber: 1,
+        text: "text",
+        highlights: [{ verse: 5, color: "green" }],
+      },
     ];
-    expect(getHighlights(notes, "Genesis", 1)).toEqual([{ verse: 5, color: "green" }]);
+    expect(getHighlights(notes, "Genesis", 1)).toEqual([
+      { verse: 5, color: "green" },
+    ]);
   });
 
   test("returns empty array when entry not found", () => {

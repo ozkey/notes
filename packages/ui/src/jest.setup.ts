@@ -1,5 +1,5 @@
 // Polyfill Blob.text() for jsdom environments that don't implement it
-if (typeof Blob !== 'undefined' && !Blob.prototype.text) {
+if (typeof Blob !== "undefined" && !Blob.prototype.text) {
   Blob.prototype.text = function (): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
@@ -11,7 +11,7 @@ if (typeof Blob !== 'undefined' && !Blob.prototype.text) {
 }
 
 // Mock window.matchMedia for MUI components that use responsive breakpoints
-Object.defineProperty(window, 'matchMedia', {
+Object.defineProperty(window, "matchMedia", {
   writable: true,
   value: (query: string) => ({
     matches: false,

@@ -8,7 +8,9 @@ import {
   normalizeEditorRoot,
 } from "../components/Editor/formattingUtils";
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -109,7 +111,11 @@ describe("runExec", () => {
 
     runExec(editorRef, "formatBlock", syncFromEditor, "h1");
 
-    expect(document.execCommand).toHaveBeenCalledWith("formatBlock", false, "h1");
+    expect(document.execCommand).toHaveBeenCalledWith(
+      "formatBlock",
+      false,
+      "h1",
+    );
   });
 
   test("still calls syncFromEditor when execCommand throws", () => {
@@ -137,7 +143,11 @@ describe("runFormatBlock", () => {
 
     runFormatBlock(editorRef, "h1", syncFromEditor);
 
-    expect(document.execCommand).toHaveBeenCalledWith("formatBlock", false, "h1");
+    expect(document.execCommand).toHaveBeenCalledWith(
+      "formatBlock",
+      false,
+      "h1",
+    );
     expect(syncFromEditor).toHaveBeenCalled();
   });
 });
@@ -209,7 +219,7 @@ describe("insertHtmlAtSelection", () => {
     expect(document.execCommand).toHaveBeenCalledWith(
       "insertHTML",
       false,
-      "<span>inserted</span>"
+      "<span>inserted</span>",
     );
     expect(syncFromEditor).toHaveBeenCalled();
     jest.restoreAllMocks();
@@ -249,7 +259,9 @@ describe("insertHtmlAtSelection", () => {
       preferredRange,
     );
 
-    expect(div.innerHTML).toContain("<p>hello <a href=\"#Genesis:1\">Genesis 1</a>world</p>");
+    expect(div.innerHTML).toContain(
+      '<p>hello <a href="#Genesis:1">Genesis 1</a>world</p>',
+    );
     expect(mockSelection.addRange).toHaveBeenCalled();
     expect(syncFromEditor).toHaveBeenCalled();
     jest.restoreAllMocks();
@@ -305,16 +317,18 @@ describe("insertHtmlAtSelection", () => {
     selection.addRange(range);
 
     // Simulate a browser that leaves the caret *before* the inserted content.
-    (document as any).execCommand = jest.fn((_c: string, _u: boolean, html: string) => {
-      const r = window.getSelection()!.getRangeAt(0);
-      const tmp = document.createElement("div");
-      tmp.innerHTML = html;
-      const frag = document.createDocumentFragment();
-      while (tmp.firstChild) frag.appendChild(tmp.firstChild);
-      r.insertNode(frag);
-      r.collapse(true);
-      return true;
-    });
+    (document as any).execCommand = jest.fn(
+      (_c: string, _u: boolean, html: string) => {
+        const r = window.getSelection()!.getRangeAt(0);
+        const tmp = document.createElement("div");
+        tmp.innerHTML = html;
+        const frag = document.createDocumentFragment();
+        while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+        r.insertNode(frag);
+        r.collapse(true);
+        return true;
+      },
+    );
 
     insertHtmlAtSelection(
       makeEditorRef(div),
@@ -520,9 +534,7 @@ describe("normalizeEditorRoot", () => {
   });
 
   test("wraps stray content in a paragraph when the editor has no blocks", () => {
-    const editor = makeEditor(
-      '<span contenteditable="false">3</span> - ',
-    );
+    const editor = makeEditor('<span contenteditable="false">3</span> - ');
 
     normalizeEditorRoot(editor);
 

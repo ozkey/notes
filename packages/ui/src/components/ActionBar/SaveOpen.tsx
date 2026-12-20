@@ -12,9 +12,12 @@ import BibleContext from "../../contexts/BibleContext";
 import Stack from "@mui/material/Stack";
 
 export const SaveOpen: React.FC = () => {
-  const { saveNotesToFile, loadNotesFromFile, lastFileSyncDate, hasUnsavedChanges } = useContext(
-    BibleContext as React.Context<any>,
-  );
+  const {
+    saveNotesToFile,
+    loadNotesFromFile,
+    lastFileSyncDate,
+    hasUnsavedChanges,
+  } = useContext(BibleContext as React.Context<any>);
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
 
   const handleOpen = async () => {

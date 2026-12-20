@@ -43,7 +43,10 @@ export const parseBibleBookmarkHash = (
   const verseNumber = match[3] ? Number.parseInt(match[3], 10) : null;
   if (!book || !Number.isFinite(chapterNumber) || chapterNumber < 1)
     return null;
-  if (verseNumber !== null && (!Number.isFinite(verseNumber) || verseNumber < 1))
+  if (
+    verseNumber !== null &&
+    (!Number.isFinite(verseNumber) || verseNumber < 1)
+  )
     return null;
 
   return { book, chapterNumber, verseNumber };
@@ -54,7 +57,9 @@ export const parseBibleBookmarkHash = (
  * @param selection - The Bible selection (book and chapter)
  * @returns HTML string for the link
  */
-export const createBibleBookmarkHtml = (selection: BibleBookmarkSelection): string => {
+export const createBibleBookmarkHtml = (
+  selection: BibleBookmarkSelection,
+): string => {
   const bookHash = selection.book.trim().replace(/\s+/g, "-");
   const verseSuffix =
     selection.verseNumber && selection.verseNumber > 0

@@ -1,8 +1,15 @@
-import { submitLink, removeLink, openLink, submitBibleBookmark } from "../components/Editor/linkUtils";
+import {
+  submitLink,
+  removeLink,
+  openLink,
+  submitBibleBookmark,
+} from "../components/Editor/linkUtils";
 import { insertHtmlAtSelection } from "../components/Editor/formattingUtils";
 import { replaceElementUndoably } from "../components/Editor/selectionUtils";
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -24,7 +31,17 @@ describe("submitLink", () => {
     const syncFromEditor = jest.fn();
     const editorRef = makeEditorRef(document.createElement("div"));
 
-    submitLink("", "text", false, null, editorRef, makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "",
+      "text",
+      false,
+      null,
+      editorRef,
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
     expect(insertHtml).not.toHaveBeenCalled();
     expect(syncFromEditor).not.toHaveBeenCalled();
@@ -35,7 +52,17 @@ describe("submitLink", () => {
     const replaceElement = jest.fn();
     const syncFromEditor = jest.fn();
 
-    submitLink("   ", "text", false, null, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "   ",
+      "text",
+      false,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
     expect(insertHtml).not.toHaveBeenCalled();
   });
@@ -45,9 +72,21 @@ describe("submitLink", () => {
     const replaceElement = jest.fn();
     const syncFromEditor = jest.fn();
 
-    submitLink("https://example.com", "Example", false, null, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "https://example.com",
+      "Example",
+      false,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
-    expect(insertHtml).toHaveBeenCalledWith('<a href="https://example.com">Example</a>');
+    expect(insertHtml).toHaveBeenCalledWith(
+      '<a href="https://example.com">Example</a>',
+    );
   });
 
   test("uses href as text when text is empty", () => {
@@ -55,9 +94,21 @@ describe("submitLink", () => {
     const replaceElement = jest.fn();
     const syncFromEditor = jest.fn();
 
-    submitLink("https://example.com", "", false, null, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "https://example.com",
+      "",
+      false,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
-    expect(insertHtml).toHaveBeenCalledWith('<a href="https://example.com">https://example.com</a>');
+    expect(insertHtml).toHaveBeenCalledWith(
+      '<a href="https://example.com">https://example.com</a>',
+    );
   });
 
   test("adds target=_blank when openNewTab is true", () => {
@@ -65,9 +116,21 @@ describe("submitLink", () => {
     const replaceElement = jest.fn();
     const syncFromEditor = jest.fn();
 
-    submitLink("https://example.com", "Example", true, null, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "https://example.com",
+      "Example",
+      true,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
-    expect(insertHtml).toHaveBeenCalledWith('<a href="https://example.com" target="_blank">Example</a>');
+    expect(insertHtml).toHaveBeenCalledWith(
+      '<a href="https://example.com" target="_blank">Example</a>',
+    );
   });
 
   test("calls replaceElement and syncFromEditor when editing anchor with success", () => {
@@ -80,7 +143,17 @@ describe("submitLink", () => {
     const syncFromEditor = jest.fn();
     const insertHtml = jest.fn();
 
-    submitLink("https://new.com", "New", false, anchor, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "https://new.com",
+      "New",
+      false,
+      anchor,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
     expect(replaceElement).toHaveBeenCalledWith(anchor, expect.any(Function));
     expect(syncFromEditor).toHaveBeenCalled();
@@ -93,7 +166,17 @@ describe("submitLink", () => {
     const syncFromEditor = jest.fn();
     const insertHtml = jest.fn();
 
-    submitLink("https://new.com", "New", false, anchor, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitLink(
+      "https://new.com",
+      "New",
+      false,
+      anchor,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
     expect(syncFromEditor).not.toHaveBeenCalled();
   });
@@ -109,7 +192,17 @@ describe("submitLink", () => {
       return null;
     });
 
-    submitLink("https://new.com", "New", true, anchor, makeEditorRef(null), makeSavedRangeRef(), jest.fn(), replaceElement, jest.fn());
+    submitLink(
+      "https://new.com",
+      "New",
+      true,
+      anchor,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      jest.fn(),
+      replaceElement,
+      jest.fn(),
+    );
 
     const draft = document.createElement("a");
     capturedMutate!(draft);
@@ -148,7 +241,12 @@ describe("submitLink", () => {
     (document as any).execCommand = jest.fn().mockReturnValue(false);
 
     const insertHtml = (html: string) =>
-      insertHtmlAtSelection(editorRef, html, syncFromEditor, savedRangeRef.current);
+      insertHtmlAtSelection(
+        editorRef,
+        html,
+        syncFromEditor,
+        savedRangeRef.current,
+      );
 
     submitLink(
       "https://example.com",
@@ -188,7 +286,12 @@ describe("submitLink", () => {
     selection?.addRange(savedRange);
 
     const insertHtml = (html: string) =>
-      insertHtmlAtSelection(editorRef, html, syncFromEditor, savedRangeRef.current);
+      insertHtmlAtSelection(
+        editorRef,
+        html,
+        syncFromEditor,
+        savedRangeRef.current,
+      );
 
     submitLink(
       "https://example.com",
@@ -253,8 +356,7 @@ describe("submitLink", () => {
 describe("removeLink", () => {
   test("unwraps the anchor, keeping its text, and resets menu state (ticket 002)", () => {
     const editor = document.createElement("div");
-    editor.innerHTML =
-      '<p><a href="https://example.com">example link</a></p>';
+    editor.innerHTML = '<p><a href="https://example.com">example link</a></p>';
     document.body.appendChild(editor);
     const anchor = editor.querySelector("a")!;
 
@@ -263,7 +365,13 @@ describe("removeLink", () => {
     const setLinkMenu = jest.fn();
     const syncFromEditor = jest.fn();
 
-    removeLink(anchor, makeEditorRef(editor), makeSavedRangeRef(), setLinkMenu, syncFromEditor);
+    removeLink(
+      anchor,
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      setLinkMenu,
+      syncFromEditor,
+    );
 
     expect(editor.querySelector("a")).toBeNull();
     expect(editor.innerHTML).toBe("<p>example link</p>");
@@ -274,14 +382,19 @@ describe("removeLink", () => {
 
   test("keeps nested markup inside the anchor as plain descendants", () => {
     const editor = document.createElement("div");
-    editor.innerHTML =
-      '<p><a href="#Matthew:1:3"><b>Matthew 1:3</b></a></p>';
+    editor.innerHTML = '<p><a href="#Matthew:1:3"><b>Matthew 1:3</b></a></p>';
     document.body.appendChild(editor);
     const anchor = editor.querySelector("a")!;
 
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
-    removeLink(anchor, makeEditorRef(editor), makeSavedRangeRef(), jest.fn(), jest.fn());
+    removeLink(
+      anchor,
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      jest.fn(),
+      jest.fn(),
+    );
 
     expect(editor.innerHTML).toBe("<p><b>Matthew 1:3</b></p>");
     jest.restoreAllMocks();
@@ -336,7 +449,17 @@ describe("submitBibleBookmark", () => {
     const replaceElement = jest.fn();
     const syncFromEditor = jest.fn();
 
-    submitBibleBookmark("Genesis", 1, null, null, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitBibleBookmark(
+      "Genesis",
+      1,
+      null,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
     expect(insertHtml).toHaveBeenCalledWith(expect.stringContaining("Genesis"));
   });
@@ -351,7 +474,17 @@ describe("submitBibleBookmark", () => {
     const syncFromEditor = jest.fn();
     const insertHtml = jest.fn();
 
-    submitBibleBookmark("Exodus", 2, null, anchor, makeEditorRef(null), makeSavedRangeRef(), insertHtml, replaceElement, syncFromEditor);
+    submitBibleBookmark(
+      "Exodus",
+      2,
+      null,
+      anchor,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      replaceElement,
+      syncFromEditor,
+    );
 
     expect(replaceElement).toHaveBeenCalled();
     expect(syncFromEditor).toHaveBeenCalled();
@@ -376,7 +509,12 @@ describe("submitBibleBookmark", () => {
     selection?.addRange(savedRange);
 
     const insertHtml = (html: string) =>
-      insertHtmlAtSelection(editorRef, html, syncFromEditor, savedRangeRef.current);
+      insertHtmlAtSelection(
+        editorRef,
+        html,
+        syncFromEditor,
+        savedRangeRef.current,
+      );
 
     submitBibleBookmark(
       "Genesis",

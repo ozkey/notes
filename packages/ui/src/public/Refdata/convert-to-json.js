@@ -89,7 +89,12 @@ try {
       to: referenceKey(to),
       score,
     };
-    ensureReferenceList(referencesFrom, from.book, from.chapter, from.verse).push(outgoingEntry);
+    ensureReferenceList(
+      referencesFrom,
+      from.book,
+      from.chapter,
+      from.verse,
+    ).push(outgoingEntry);
 
     // cross_references_to.json is keyed by the *target* verse and lists the
     // verses that reference it (incoming links), so each entry must record
@@ -98,7 +103,9 @@ try {
       to: referenceKey(from),
       score,
     };
-    ensureReferenceList(referencesTo, to.book, to.chapter, to.verse).push(incomingEntry);
+    ensureReferenceList(referencesTo, to.book, to.chapter, to.verse).push(
+      incomingEntry,
+    );
   }
 
   fs.mkdirSync(outputDir, { recursive: true });
@@ -107,7 +114,7 @@ try {
   fs.writeFileSync(booksFile, JSON.stringify([...books].sort(), null, 2));
 
   console.log(
-    `✓ Converted ${Object.keys(referencesTo).length} keyed verse targets and ${Object.keys(referencesFrom).length} keyed verse sources to ${outputToFile} and ${outputFromFile}`
+    `✓ Converted ${Object.keys(referencesTo).length} keyed verse targets and ${Object.keys(referencesFrom).length} keyed verse sources to ${outputToFile} and ${outputFromFile}`,
   );
 } catch (error) {
   console.error("Error:", error.message);

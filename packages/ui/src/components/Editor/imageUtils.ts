@@ -78,10 +78,15 @@ export const applyImageLayout = (
   updateResizeOverlay: () => void,
   syncFromEditor: () => void,
 ) => {
-  const nextImage = replaceElementUndoably(image, editorRef, savedRangeRef, (img) => {
-    setImageLayoutStyles(img, layout);
-    setImageAlignmentStyles(img, align);
-  });
+  const nextImage = replaceElementUndoably(
+    image,
+    editorRef,
+    savedRangeRef,
+    (img) => {
+      setImageLayoutStyles(img, layout);
+      setImageAlignmentStyles(img, align);
+    },
+  );
   if (!nextImage) return;
   setImageMenu((previous: any) =>
     previous ? { ...previous, image: nextImage } : previous,
@@ -109,9 +114,14 @@ export const applyImageAlignment = (
   updateResizeOverlay: () => void,
   syncFromEditor: () => void,
 ) => {
-  const nextImage = replaceElementUndoably(image, editorRef, savedRangeRef, (img) => {
-    setImageAlignmentStyles(img, align);
-  });
+  const nextImage = replaceElementUndoably(
+    image,
+    editorRef,
+    savedRangeRef,
+    (img) => {
+      setImageAlignmentStyles(img, align);
+    },
+  );
   if (!nextImage) return;
   setImageMenu((previous: any) =>
     previous ? { ...previous, image: nextImage } : previous,

@@ -52,10 +52,7 @@ export const serializeRange = (
   };
 };
 
-export const deserializeRange = (
-  root: Node,
-  data: SerializedRange,
-): Range => {
+export const deserializeRange = (root: Node, data: SerializedRange): Range => {
   const startNode = nodeFromPath(root, data.start.path);
   const endNode = nodeFromPath(root, data.end.path);
   const range = document.createRange();
@@ -181,9 +178,9 @@ export const replaceNodeWithTextUndoably = (
       return false;
     }
   });
-  
+
   if (replaced) return true;
-  
+
   // Fallback to direct DOM manipulation
   const parent = node.parentNode;
   if (!parent) return false;
@@ -241,9 +238,9 @@ export const removeNodeUndoably = (
       return false;
     }
   });
-  
+
   if (deleted) return true;
-  
+
   // Fallback to direct DOM manipulation
   const parent = node.parentNode;
   if (parent) {

@@ -6,7 +6,10 @@ import TableChartIcon from "@mui/icons-material/TableChart";
 import EditLocationIcon from "@mui/icons-material/EditLocation";
 import LinkIcon from "@mui/icons-material/Link";
 import BibleContext from "../../contexts/BibleContext";
-import { articleIdsMatch, normalizeArticleId } from "../../contexts/BibleContextUtils";
+import {
+  articleIdsMatch,
+  normalizeArticleId,
+} from "../../contexts/BibleContextUtils";
 
 // Import types
 import type {
@@ -435,8 +438,6 @@ export default function Editor({
     }
   }, [content, sourceMode]);
 
-
-
   /**
    * Effect: Keep the editor root clean after browser-driven DOM changes.
    * Native undo/redo replays the raw execCommand("insertHTML") mutations,
@@ -799,10 +800,7 @@ export default function Editor({
   // TOOLBAR BUTTONS
   // ============================================================================
 
-  const toolbarButtons = useMemo(
-    () => buildToolbarButtons(execCommand),
-    [],
-  );
+  const toolbarButtons = useMemo(() => buildToolbarButtons(execCommand), []);
 
   const bibleBooks = getBibleBooks();
 
@@ -1153,7 +1151,8 @@ export default function Editor({
               anchor,
               x: rect.left,
               y: rect.bottom + 6,
-              isBibleLink: parseBibleBookmarkHash(href) !== null || isArticleLink,
+              isBibleLink:
+                parseBibleBookmarkHash(href) !== null || isArticleLink,
             });
           }}
           onPaste={(event) => {

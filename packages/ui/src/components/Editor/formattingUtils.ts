@@ -19,13 +19,13 @@ export const runExec = (
 ) => {
   if (!editorRef.current) return;
   editorRef.current.focus();
-  
+
   try {
     document.execCommand(command, false, valueArg);
   } catch (e) {
     console.warn(`Command "${command}" failed:`, e);
   }
-  
+
   syncFromEditor();
 };
 
@@ -59,11 +59,7 @@ export const applyAlertVariant = (
   const selection = window.getSelection();
   const anchorNode = selection?.anchorNode || null;
   if (!editorRef.current) return;
-  const blockquote = findParentTag(
-    anchorNode,
-    editorRef.current,
-    "BLOCKQUOTE",
-  );
+  const blockquote = findParentTag(anchorNode, editorRef.current, "BLOCKQUOTE");
   if (!blockquote) return;
   blockquote.className = variant === "quote" ? "" : `editor-alert-${variant}`;
   syncFromEditor();
@@ -298,7 +294,7 @@ export const insertHtmlAtSelection = (
 
   if (!range) {
     // No usable selection, append to end of editor
-    const tempDiv = document.createElement('div');
+    const tempDiv = document.createElement("div");
     tempDiv.innerHTML = html;
     while (tempDiv.firstChild) {
       editorRef.current.appendChild(tempDiv.firstChild);
@@ -352,7 +348,7 @@ export const insertHtmlAtSelection = (
       range.deleteContents();
 
       // Create document fragment from HTML string
-      const tempDiv = document.createElement('div');
+      const tempDiv = document.createElement("div");
       tempDiv.innerHTML = html;
       const fragment = document.createDocumentFragment();
       while (tempDiv.firstChild) {

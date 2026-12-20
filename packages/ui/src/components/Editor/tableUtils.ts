@@ -35,11 +35,16 @@ export const withCurrentCell = (
   ) {
     return;
   }
-  const nextTable = replaceElementUndoably(table, editorRef, savedRangeRef, (draftTable) => {
-    const draftRow = draftTable.rows[row.rowIndex];
-    if (!(draftRow instanceof HTMLTableRowElement)) return;
-    callback(draftTable, draftRow, cell.cellIndex);
-  });
+  const nextTable = replaceElementUndoably(
+    table,
+    editorRef,
+    savedRangeRef,
+    (draftTable) => {
+      const draftRow = draftTable.rows[row.rowIndex];
+      if (!(draftRow instanceof HTMLTableRowElement)) return;
+      callback(draftTable, draftRow, cell.cellIndex);
+    },
+  );
   if (nextTable) return nextTable;
 };
 
@@ -108,12 +113,16 @@ export const addTableColumn = (
   savedRangeRef: React.RefObject<Range | null>,
   syncFromEditor: () => void,
 ) => {
-  const result = withCurrentCell(editorRef, savedRangeRef, (table, _row, cellIndex) => {
-    for (const row of Array.from(table.rows)) {
-      const cell = row.insertCell(cellIndex + 1);
-      cell.innerHTML = "<br />";
-    }
-  });
+  const result = withCurrentCell(
+    editorRef,
+    savedRangeRef,
+    (table, _row, cellIndex) => {
+      for (const row of Array.from(table.rows)) {
+        const cell = row.insertCell(cellIndex + 1);
+        cell.innerHTML = "<br />";
+      }
+    },
+  );
   if (result) syncFromEditor();
 };
 
@@ -128,12 +137,16 @@ export const deleteTableColumn = (
   savedRangeRef: React.RefObject<Range | null>,
   syncFromEditor: () => void,
 ) => {
-  const result = withCurrentCell(editorRef, savedRangeRef, (table, _row, cellIndex) => {
-    if (!table.rows.length || table.rows[0].cells.length <= 1) return;
-    for (const row of Array.from(table.rows)) {
-      if (row.cells[cellIndex]) row.deleteCell(cellIndex);
-    }
-  });
+  const result = withCurrentCell(
+    editorRef,
+    savedRangeRef,
+    (table, _row, cellIndex) => {
+      if (!table.rows.length || table.rows[0].cells.length <= 1) return;
+      for (const row of Array.from(table.rows)) {
+        if (row.cells[cellIndex]) row.deleteCell(cellIndex);
+      }
+    },
+  );
   if (result) syncFromEditor();
 };
 

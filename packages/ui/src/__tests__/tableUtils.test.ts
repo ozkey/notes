@@ -8,7 +8,9 @@ import {
   deleteTable,
 } from "../components/Editor/tableUtils";
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -31,7 +33,7 @@ describe("insertTable", () => {
     insertTable(editorRef, insertHtml);
 
     expect(insertHtml).toHaveBeenCalledWith(
-      expect.stringContaining('<table class="editor-table">')
+      expect.stringContaining('<table class="editor-table">'),
     );
   });
 
@@ -149,7 +151,11 @@ describe("deleteTableColumn", () => {
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
     const syncFromEditor = jest.fn();
-    deleteTableColumn(makeEditorRef(editor), makeSavedRangeRef(), syncFromEditor);
+    deleteTableColumn(
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      syncFromEditor,
+    );
 
     expect(syncFromEditor).not.toHaveBeenCalled();
     jest.restoreAllMocks();
