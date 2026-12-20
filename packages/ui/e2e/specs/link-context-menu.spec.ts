@@ -39,6 +39,17 @@ test.describe("Link context menu", () => {
     await expect(editorContent(page)).toHaveText("example link");
   });
 
+  test("Remove can be undone (ticket 011)", async ({ page }) => {
+    await editorContent(page).locator("a").click();
+    await floatingMenu(page).getByRole("button", { name: "Remove" }).click();
+    await editorContent(page).click();
+    await page.keyboard.press("Control+z");
+    await expect(editorContent(page).locator("a")).toHaveAttribute(
+      "href",
+      "https://example.com",
+    );
+  });
+
   test("Edit Link opens a prefilled dialog and saves changes", async ({ page }) => {
     await editorContent(page).locator("a").click();
     await floatingMenu(page).getByRole("button", { name: "Edit Link", exact: true }).click();
@@ -60,6 +71,7 @@ test.describe("Link context menu", () => {
     await editorContent(page).locator("a").click();
     await floatingMenu(page).getByRole("button", { name: "Open" }).click();
     const popup = await popupPromise;
+    expect(await popup.evaluate(() => window.opener)).toBeNull();
     await popup.close();
   });
 });

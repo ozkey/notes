@@ -204,14 +204,33 @@ export const unwrapNodeUndoably = (
   const parent = node.parentNode;
   if (!parent || !node.isConnected) return false;
 
-  // Keep focus in the editor before mutating so the browser's editing
-  // state (and undo stack) stays coherent, matching the other helpers.
-  if (editorRef.current) editorRef.current.focus();
+  // document.execCommand("unlink") unwraps a selected anchor and is recorded
+  // in the browser's native undo stack. Fall back to a direct unwrap only
+  // when an editing command cannot be used.
+  const unlinked = withSelectedNode(node, editorRef, (selection) => {
+    try {
+      return document.execCommand("unlink", false);
+    } catch (e) {
+      console.warn("Failed to unlink node:", e);
+      return false;
+    }
+  });
 
-  while (node.firstChild) {
-    parent.insertBefore(node.firstChild, node);
+  if (node.parentNode && unlinked) {
+    // Some test/browser implementations report success without mutating
+    // the DOM. Preserve the expected unwrap behavior in that case.
+    while (node.firstChild) {
+      parent.insertBefore(node.firstChild, node);
+    }
+    parent.removeChild(node);
+  } else if (!unlinked) {
+    if (editorRef.current) editorRef.current.focus();
+    while (node.firstChild) {
+      parent.insertBefore(node.firstChild, node);
+    }
+    parent.removeChild(node);
   }
-  parent.removeChild(node);
+
   // Merge text nodes split apart by the unwrap.
   parent.normalize();
   return true;

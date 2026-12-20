@@ -25,6 +25,37 @@ beforeEach(() => {
 // ─── submitLink ───────────────────────────────────────────────────────────────
 
 describe("submitLink", () => {
+  test("escapes HTML in link text and rejects unsafe URLs", () => {
+    const insertHtml = jest.fn();
+
+    submitLink(
+      "javascript:alert(1)",
+      '<img src=x onerror="alert(1)">',
+      false,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      jest.fn(),
+      jest.fn(),
+    );
+    expect(insertHtml).not.toHaveBeenCalled();
+
+    submitLink(
+      "https://example.com",
+      '<img src=x onerror="alert(1)">',
+      false,
+      null,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      insertHtml,
+      jest.fn(),
+      jest.fn(),
+    );
+    expect(insertHtml).toHaveBeenCalledWith(
+      '<a href="https://example.com">&lt;img src=x onerror=&quot;alert(1)&quot;&gt;</a>',
+    );
+  });
   test("returns early when href is empty", () => {
     const insertHtml = jest.fn();
     const replaceElement = jest.fn();
@@ -129,7 +160,7 @@ describe("submitLink", () => {
     );
 
     expect(insertHtml).toHaveBeenCalledWith(
-      '<a href="https://example.com" target="_blank">Example</a>',
+      '<a href="https://example.com" target="_blank" rel="noopener noreferrer">Example</a>',
     );
   });
 
@@ -407,14 +438,22 @@ describe("openLink", () => {
   test("calls window.open for https:// URL", () => {
     const openSpy = jest.spyOn(window, "open").mockImplementation(() => null);
     openLink("https://example.com");
-    expect(openSpy).toHaveBeenCalledWith("https://example.com", "_blank");
+    expect(openSpy).toHaveBeenCalledWith(
+      "https://example.com",
+      "_blank",
+      "noopener,noreferrer",
+    );
     openSpy.mockRestore();
   });
 
   test("calls window.open for http:// URL", () => {
     const openSpy = jest.spyOn(window, "open").mockImplementation(() => null);
     openLink("http://example.com");
-    expect(openSpy).toHaveBeenCalledWith("http://example.com", "_blank");
+    expect(openSpy).toHaveBeenCalledWith(
+      "http://example.com",
+      "_blank",
+      "noopener,noreferrer",
+    );
     openSpy.mockRestore();
   });
 

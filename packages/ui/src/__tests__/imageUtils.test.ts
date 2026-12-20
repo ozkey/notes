@@ -232,6 +232,25 @@ describe("applyImageAlignment", () => {
 // ─── insertImages ─────────────────────────────────────────────────────────────
 
 describe("insertImages", () => {
+  test("continues inserting valid files after a corrupt image fails", async () => {
+    const insertHtml = jest.fn();
+    const bad = new File(["bad"], "bad.png", { type: "image/png" });
+    const good = new File(["good"], "good.png", { type: "image/png" });
+
+    jest
+      .spyOn(utils, "compressToWebPSmall")
+      .mockRejectedValueOnce(new Error("decode failed"))
+      .mockResolvedValueOnce("data:image/webp;base64,good");
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+
+    await insertImages([bad, good], makeEditorRef(null), insertHtml);
+
+    expect(insertHtml).toHaveBeenCalledTimes(1);
+    expect(insertHtml).toHaveBeenCalledWith(
+      expect.stringContaining('alt="good.png"'),
+    );
+    jest.restoreAllMocks();
+  });
   test("filters out non-image files", async () => {
     const insertHtml = jest.fn();
     const editorRef = makeEditorRef(document.createElement("div"));

@@ -5,6 +5,7 @@ import {
   createBibleBookmarkHtml,
   canOpenLinkHref,
   getBibleBooks,
+  escapeHtml,
 } from "./utils";
 
 /**
@@ -34,12 +35,14 @@ export const submitLink = (
   syncFromEditor: () => void,
 ) => {
   const href = url.trim();
-  if (!href) return;
+  if (!href || !canOpenLinkHref(href)) return;
 
   const linkText = text.trim() || href;
-  const safeHref = href.replace(/"/g, "&quot;");
-  const safeText = linkText.replace(/"/g, "&quot;");
-  const target = openNewTab ? ' target="_blank"' : "";
+  const safeHref = escapeHtml(href);
+  const safeText = escapeHtml(linkText);
+  const target = openNewTab
+    ? ' target="_blank" rel="noopener noreferrer"'
+    : "";
   const html = `<a href="${safeHref}"${target}>${safeText}</a>`;
 
   if (editingAnchor) {
@@ -84,7 +87,7 @@ export const openLink = (href: string) => {
   if (!canOpenLinkHref(href)) return;
   const isExternalUrl = /^https?:/.test(href);
   if (isExternalUrl) {
-    window.open(href, "_blank");
+    window.open(href, "_blank", "noopener,noreferrer");
   } else {
     window.location.href = href;
   }

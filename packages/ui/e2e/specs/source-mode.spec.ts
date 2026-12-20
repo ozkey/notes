@@ -1,5 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { openEditor, editorContent, toolbarButton, sourceArea } from "../helpers/editor";
+import {
+  openEditor,
+  editorContent,
+  toolbarButton,
+  sourceArea,
+  changeOutput,
+} from "../helpers/editor";
 
 test.describe("Source mode button", () => {
   test.beforeEach(async ({ page }) => {
@@ -26,6 +32,9 @@ test.describe("Source mode button", () => {
     await expect(editorContent(page)).toBeVisible();
     await expect(editorContent(page)).toHaveText("updated content");
     await expect(editorContent(page).locator("i")).toHaveText("content");
+    await expect(changeOutput(page)).toContainText(
+      "<p>updated <i>content</i></p>",
+    );
   });
 
   test("toggling back and forth preserves the content", async ({ page }) => {

@@ -169,9 +169,13 @@ export const insertImages = async (
     file.type.toLowerCase().startsWith("image/"),
   );
   for (const file of imageFiles) {
-    const dataUrl = await compressToWebPSmall(file);
-    insertHtmlAtSelection(
-      `<img src="${dataUrl}" alt="${file.name.replace(/"/g, "&quot;")}" class="editor-image" data-original-format="${file.type.replace(/"/g, "&quot;")}" />`,
-    );
+    try {
+      const dataUrl = await compressToWebPSmall(file);
+      insertHtmlAtSelection(
+        `<img src="${dataUrl}" alt="${file.name.replace(/"/g, "&quot;")}" class="editor-image" data-original-format="${file.type.replace(/"/g, "&quot;")}" />`,
+      );
+    } catch (error) {
+      console.warn(`Failed to insert image "${file.name}":`, error);
+    }
   }
 };

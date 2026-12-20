@@ -57,4 +57,35 @@ test.describe("Image button (file picker)", () => {
     await imageFileInput(page).setInputFiles(makeTestPng());
     await expect(editorContent(page).locator("img")).toHaveCount(2);
   });
+
+  test("continues after one corrupt image and inserts later valid files", async ({ page }) => {
+    await imageFileInput(page).setInputFiles([
+      {
+        name: "broken.png",
+        mimeType: "image/png",
+        buffer: Buffer.from("not a png"),
+      },
+      makeTestPng("valid.png"),
+    ]);
+    await expect(editorContent(page).locator("img.editor-image")).toHaveCount(1);
+    await expect(editorContent(page).locator("img.editor-image")).toHaveAttribute(
+      "alt",
+      "valid.png",
+    );
+  });
+
+  test("repositions an existing image within the text (ticket 014)", async ({ page }) => {
+    await openEditor(page, {
+      value:
+        '<p>before</p><p><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6fgAA" alt="move-me" class="editor-image"></p><p>after</p>',
+    });
+    const image = editorContent(page).locator("img");
+    const target = editorContent(page).locator("p").filter({ hasText: "after" });
+    await image.dragTo(target);
+
+    await expect(editorContent(page).locator("img")).toHaveCount(1);
+    await expect(
+      editorContent(page).locator("p").filter({ hasText: "after" }).locator("img"),
+    ).toHaveCount(1);
+  });
 });

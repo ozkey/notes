@@ -158,6 +158,8 @@ export default function Editor({
   const savedRangeRef = useRef<Range | null>(null);
   const savedPathRef = useRef<SerializedRange | null>(null);
   const activeResizeRef = useRef<ActiveResizeState | null>(null);
+  const pendingExternalHtmlRef = useRef<string | null>(null);
+  const draggingImageRef = useRef<HTMLImageElement | null>(null);
 
   /**
    * Updates the tag breadcrumb based on current cursor position
@@ -243,6 +245,7 @@ export default function Editor({
    * Emits content changes to the parent component
    */
   const emitContent = (nextHtml: string) => {
+    pendingExternalHtmlRef.current = nextHtml;
     setContent((prev) => (prev === nextHtml ? prev : nextHtml));
     onChange?.(nextHtml);
   };
@@ -417,6 +420,18 @@ export default function Editor({
   useEffect(() => {
     if (isEditing || sourceMode) return;
     const next = value || "";
+    const pending = pendingExternalHtmlRef.current;
+    if (pending !== null && pending !== next) {
+      // Keep an emitted edit until the controlled parent echoes it back.
+      // This prevents stale `value` props from reverting source/visual changes.
+      setContent((previous) => (previous === pending ? previous : pending));
+      setSourceDraft(pending);
+      if (editorRef.current && editorRef.current.innerHTML !== pending) {
+        editorRef.current.innerHTML = pending;
+      }
+      return;
+    }
+    pendingExternalHtmlRef.current = null;
     setContent((previous) => (previous === next ? previous : next));
     setSourceDraft(next);
     if (editorRef.current && editorRef.current.innerHTML !== next) {
@@ -1116,6 +1131,57 @@ export default function Editor({
             saveSelection();
             updateTagBreadcrumb();
           }}
+          onDragStart={(event) => {
+            const image = (event.target as HTMLElement).closest("img");
+            if (image instanceof HTMLImageElement) {
+              draggingImageRef.current = image;
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("application/x-editor-image", "move");
+            }
+          }}
+          onDragOver={(event) => {
+            if (
+              draggingImageRef.current ||
+              event.dataTransfer.types.includes("Files")
+            ) {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = draggingImageRef.current
+                ? "move"
+                : "copy";
+            }
+          }}
+          onDrop={(event) => {
+            if (draggingImageRef.current) {
+              event.preventDefault();
+              const image = draggingImageRef.current;
+              draggingImageRef.current = null;
+              const range = (
+                document as Document & {
+                  caretRangeFromPoint?: (
+                    x: number,
+                    y: number,
+                  ) => Range | null;
+                }
+              ).caretRangeFromPoint?.(event.clientX, event.clientY);
+              if (
+                !range ||
+                !editorRef.current?.contains(range.commonAncestorContainer)
+              ) {
+                return;
+              }
+              image.remove();
+              range.insertNode(image);
+              syncFromEditor();
+              saveSelection();
+              return;
+            }
+            if (!event.dataTransfer?.files?.length) return;
+            event.preventDefault();
+            void handleInsertImages(event.dataTransfer.files);
+          }}
+          onDragEnd={() => {
+            draggingImageRef.current = null;
+          }}
           onClick={(event) => {
             updateTagBreadcrumb();
             const element = event.target as HTMLElement;
@@ -1159,11 +1225,6 @@ export default function Editor({
             if (!event.clipboardData?.files?.length) return;
             event.preventDefault();
             void handleInsertImages(event.clipboardData.files);
-          }}
-          onDrop={(event) => {
-            if (!event.dataTransfer?.files?.length) return;
-            event.preventDefault();
-            void handleInsertImages(event.dataTransfer.files);
           }}
         />
       )}
