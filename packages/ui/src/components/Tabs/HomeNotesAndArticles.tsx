@@ -13,7 +13,17 @@ import {
 } from "@mui/material";
 import BibleContext from "../../contexts/BibleContext";
 import { normalizeArticleId as normalizeArticleIdUtil } from "../../contexts/BibleContextUtils";
-import { formatBookLabel } from "../utils/BibleUtils";
+import {
+  BOOK_GROUPS,
+  formatBookLabel,
+  normalizeBookAlias,
+} from "../utils/BibleUtils";
+
+const bibleBookOrder = new Map(
+  BOOK_GROUPS.flatMap((group) => group.books).flatMap((aliases, index) =>
+    aliases.map((alias) => [normalizeBookAlias(alias), index] as const),
+  ),
+);
 
 export const HomeNotesAndArticles: React.FC = () => {
   const {
@@ -24,11 +34,19 @@ export const HomeNotesAndArticles: React.FC = () => {
     openBibleInNewTab,
     openArticleInNewTab,
   } = useContext(BibleContext as React.Context<any>);
-  const [articleIdInput, setArticleIdInput] = useState<string>("#");
+  const [articleIdInput, setArticleIdInput] = useState<string>("");
   const [articleIdError, setArticleIdError] = useState<string>("");
+  const [noteSortOrder, setNoteSortOrder] = useState<"alphabetical" | "bible">(
+    "alphabetical",
+  );
 
   const existingArticleIds = useMemo(
-    () => articles.map((article: any) => article.id),
+    () =>
+      articles
+        .map((article: any) => article.id)
+        .sort((a: string, b: string) =>
+          a.localeCompare(b, undefined, { sensitivity: "base" }),
+        ),
     [articles],
   );
   const openArticleIds = useMemo(
@@ -52,6 +70,26 @@ export const HomeNotesAndArticles: React.FC = () => {
     }
     return refs;
   }, [notes]);
+  const sortedNoteRefs = useMemo(
+    () =>
+      [...existingNoteRefs].sort((a, b) => {
+        if (noteSortOrder === "bible") {
+          const aOrder =
+            bibleBookOrder.get(normalizeBookAlias(a.book)) ?? Infinity;
+          const bOrder =
+            bibleBookOrder.get(normalizeBookAlias(b.book)) ?? Infinity;
+          if (aOrder !== bOrder) return aOrder - bOrder;
+        }
+        return (
+          formatBookLabel(a.book).localeCompare(
+            formatBookLabel(b.book),
+            undefined,
+            { sensitivity: "base" },
+          ) || a.chapterNumber - b.chapterNumber
+        );
+      }),
+    [existingNoteRefs, noteSortOrder],
+  );
   const openBibleRefs = useMemo(
     () =>
       new Set(
@@ -89,35 +127,84 @@ export const HomeNotesAndArticles: React.FC = () => {
             <Card sx={{ flex: 1 }}>
               <CardContent>
                 <Stack spacing={2}>
-                  <Typography variant="subtitle1">Open a note</Typography>
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1}
+                    sx={{
+                      width: "100%",
+                      alignItems: { xs: "stretch", sm: "center" },
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <Typography variant="subtitle1">Open a note</Typography>
+                    {existingNoteRefs.length > 0 && (
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{
+                          alignItems: "center",
+                          alignSelf: { xs: "flex-end", sm: "auto" },
+                          marginLeft: { sm: "auto" },
+                        }}
+                      >
+                        <Typography variant="body2" color="text.secondary">
+                          Sort
+                        </Typography>
+                        <Button
+                          size="small"
+                          variant={
+                            noteSortOrder === "alphabetical"
+                              ? "contained"
+                              : "outlined"
+                          }
+                          onClick={() => setNoteSortOrder("alphabetical")}
+                        >
+                          Alphabetical
+                        </Button>
+                        <Button
+                          size="small"
+                          variant={
+                            noteSortOrder === "bible" ? "contained" : "outlined"
+                          }
+                          onClick={() => setNoteSortOrder("bible")}
+                        >
+                          Bible order
+                        </Button>
+                      </Stack>
+                    )}
+                  </Stack>
                   {existingNoteRefs.length === 0 ? (
                     <Typography variant="body2" color="text.secondary">
                       No saved notes yet.
                     </Typography>
                   ) : (
-                    <List
-                      dense
-                      sx={{ border: "1px solid #e0e0e0", borderRadius: 1 }}
-                    >
-                      {existingNoteRefs.map((note) => {
-                        const isOpen = openBibleRefs.has(note.id.toLowerCase());
-                        return (
-                          <ListItemButton
-                            key={note.id}
-                            onClick={() =>
-                              openBibleInNewTab(note.book, note.chapterNumber)
-                            }
-                            disabled={isOpen}
-                          >
-                            <ListItemText
-                              primary={`${formatBookLabel(note.book)} ${note.chapterNumber}${
-                                isOpen ? " - open" : ""
-                              }`}
-                            />
-                          </ListItemButton>
-                        );
-                      })}
-                    </List>
+                    <>
+                      <List
+                        dense
+                        sx={{ border: "1px solid #e0e0e0", borderRadius: 1 }}
+                      >
+                        {sortedNoteRefs.map((note) => {
+                          const isOpen = openBibleRefs.has(
+                            note.id.toLowerCase(),
+                          );
+                          return (
+                            <ListItemButton
+                              key={note.id}
+                              onClick={() =>
+                                openBibleInNewTab(note.book, note.chapterNumber)
+                              }
+                              disabled={isOpen}
+                            >
+                              <ListItemText
+                                primary={`${formatBookLabel(note.book)} ${note.chapterNumber}${
+                                  isOpen ? " - open" : ""
+                                }`}
+                              />
+                            </ListItemButton>
+                          );
+                        })}
+                      </List>
+                    </>
                   )}
                 </Stack>
               </CardContent>
