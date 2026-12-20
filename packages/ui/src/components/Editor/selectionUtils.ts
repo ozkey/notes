@@ -52,10 +52,7 @@ export const serializeRange = (
   };
 };
 
-export const deserializeRange = (
-  root: Node,
-  data: SerializedRange,
-): Range => {
+export const deserializeRange = (root: Node, data: SerializedRange): Range => {
   const startNode = nodeFromPath(root, data.start.path);
   const endNode = nodeFromPath(root, data.end.path);
   const range = document.createRange();
@@ -181,13 +178,61 @@ export const replaceNodeWithTextUndoably = (
       return false;
     }
   });
-  
+
   if (replaced) return true;
-  
+
   // Fallback to direct DOM manipulation
   const parent = node.parentNode;
   if (!parent) return false;
   parent.replaceChild(document.createTextNode(text), node);
+  return true;
+};
+
+/**
+ * Unwraps a node, replacing it with its children so its text content is
+ * preserved (e.g. removing a link keeps the link text as plain text).
+ * Unlike removeNodeUndoably, which deletes the node and everything inside
+ * it, this keeps the descendant content (ticket 002).
+ * @param node - The node to unwrap
+ * @param editorRef - Reference to the editor element
+ * @returns True if the unwrap was successful
+ */
+export const unwrapNodeUndoably = (
+  node: Node,
+  editorRef: React.RefObject<HTMLDivElement | null>,
+): boolean => {
+  const parent = node.parentNode;
+  if (!parent || !node.isConnected) return false;
+
+  // document.execCommand("unlink") unwraps a selected anchor and is recorded
+  // in the browser's native undo stack. Fall back to a direct unwrap only
+  // when an editing command cannot be used.
+  const unlinked = withSelectedNode(node, editorRef, (selection) => {
+    try {
+      return document.execCommand("unlink", false);
+    } catch (e) {
+      console.warn("Failed to unlink node:", e);
+      return false;
+    }
+  });
+
+  if (node.parentNode && unlinked) {
+    // Some test/browser implementations report success without mutating
+    // the DOM. Preserve the expected unwrap behavior in that case.
+    while (node.firstChild) {
+      parent.insertBefore(node.firstChild, node);
+    }
+    parent.removeChild(node);
+  } else if (!unlinked) {
+    if (editorRef.current) editorRef.current.focus();
+    while (node.firstChild) {
+      parent.insertBefore(node.firstChild, node);
+    }
+    parent.removeChild(node);
+  }
+
+  // Merge text nodes split apart by the unwrap.
+  parent.normalize();
   return true;
 };
 
@@ -212,9 +257,9 @@ export const removeNodeUndoably = (
       return false;
     }
   });
-  
+
   if (deleted) return true;
-  
+
   // Fallback to direct DOM manipulation
   const parent = node.parentNode;
   if (parent) {

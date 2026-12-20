@@ -8,7 +8,9 @@ import {
   deleteTable,
 } from "../components/Editor/tableUtils";
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -31,7 +33,7 @@ describe("insertTable", () => {
     insertTable(editorRef, insertHtml);
 
     expect(insertHtml).toHaveBeenCalledWith(
-      expect.stringContaining('<table class="editor-table">')
+      expect.stringContaining('<table class="editor-table">'),
     );
   });
 
@@ -149,7 +151,11 @@ describe("deleteTableColumn", () => {
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
     const syncFromEditor = jest.fn();
-    deleteTableColumn(makeEditorRef(editor), makeSavedRangeRef(), syncFromEditor);
+    deleteTableColumn(
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      syncFromEditor,
+    );
 
     expect(syncFromEditor).not.toHaveBeenCalled();
     jest.restoreAllMocks();
@@ -222,6 +228,60 @@ describe("addTableRow (with real table)", () => {
     const syncFromEditor = jest.fn();
     addTableRow(makeEditorRef(editor), makeSavedRangeRef(), syncFromEditor);
 
+    jest.restoreAllMocks();
+  });
+});
+
+describe("deleteTable (with real table)", () => {
+  test("removes the table when the caret is in a cell (ticket 005)", () => {
+    const editor = document.createElement("div");
+    document.body.appendChild(editor);
+    const { td1, table } = buildTable(editor);
+
+    // Simulate the browser selection: after withSelectedNode selects the
+    // table, getRangeAt(0) must be a range covering the whole table.
+    jest.spyOn(window, "getSelection").mockReturnValue({
+      anchorNode: td1,
+      rangeCount: 1,
+      removeAllRanges: jest.fn(),
+      addRange: jest.fn(),
+      getRangeAt: jest.fn().mockImplementation(() => {
+        const range = document.createRange();
+        range.selectNode(table);
+        return range;
+      }),
+    } as any);
+
+    const syncFromEditor = jest.fn();
+    deleteTable(makeEditorRef(editor), makeSavedRangeRef(), syncFromEditor);
+
+    expect(editor.querySelector("table")).toBeNull();
+    expect(syncFromEditor).toHaveBeenCalled();
+    jest.restoreAllMocks();
+  });
+
+  test("does nothing when the caret is not in a table", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = "<p>plain</p>";
+    document.body.appendChild(editor);
+
+    const p = editor.querySelector("p")!;
+    const range = document.createRange();
+    range.selectNodeContents(p);
+
+    jest.spyOn(window, "getSelection").mockReturnValue({
+      anchorNode: p,
+      rangeCount: 1,
+      removeAllRanges: jest.fn(),
+      addRange: jest.fn(),
+      getRangeAt: jest.fn().mockReturnValue(range),
+    } as any);
+
+    const syncFromEditor = jest.fn();
+    deleteTable(makeEditorRef(editor), makeSavedRangeRef(), syncFromEditor);
+
+    expect(editor.querySelector("p")).not.toBeNull();
+    expect(syncFromEditor).not.toHaveBeenCalled();
     jest.restoreAllMocks();
   });
 });

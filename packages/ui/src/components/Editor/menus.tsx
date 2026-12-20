@@ -8,9 +8,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import FormatAlignCenterIcon from "@mui/icons-material/FormatAlignCenter";
 import FormatAlignLeftIcon from "@mui/icons-material/FormatAlignLeft";
 import FormatAlignRightIcon from "@mui/icons-material/FormatAlignRight";
-import PhotoSizeSelectLargeIcon from "@mui/icons-material/PhotoSizeSelectLarge";
-import PhotoSizeSelectSmallIcon from "@mui/icons-material/PhotoSizeSelectSmall";
-import WidthFullIcon from "@mui/icons-material/WidthFull";
 import type {
   LinkMenuState,
   ImageMenuState,
@@ -63,9 +60,6 @@ export const LinkContextMenu: React.FC<LinkMenuProps> = ({
  */
 interface ImageMenuProps {
   menu: ImageMenuState | null;
-  onLayoutSmall: () => void;
-  onLayoutMedium: () => void;
-  onLayoutFull: () => void;
   onAlignLeft: () => void;
   onAlignCenter: () => void;
   onAlignRight: () => void;
@@ -75,9 +69,6 @@ interface ImageMenuProps {
 
 export const ImageContextMenu: React.FC<ImageMenuProps> = ({
   menu,
-  onLayoutSmall,
-  onLayoutMedium,
-  onLayoutFull,
   onAlignLeft,
   onAlignCenter,
   onAlignRight,
@@ -87,31 +78,10 @@ export const ImageContextMenu: React.FC<ImageMenuProps> = ({
   if (!menu) return null;
 
   return (
-    <div className="editor-floating-menu" style={{ left: menu.x, top: menu.y }}>
-      <button
-        type="button"
-        title="Small image size"
-        aria-label="Small image size"
-        onClick={onLayoutSmall}
-      >
-        <PhotoSizeSelectSmallIcon fontSize="small" />
-      </button>
-      <button
-        type="button"
-        title="Medium image size"
-        aria-label="Medium image size"
-        onClick={onLayoutMedium}
-      >
-        <PhotoSizeSelectLargeIcon fontSize="small" />
-      </button>
-      <button
-        type="button"
-        title="Full width image"
-        aria-label="Full width image"
-        onClick={onLayoutFull}
-      >
-        <WidthFullIcon fontSize="small" />
-      </button>
+    <div
+      className="editor-floating-menu editor-image-menu"
+      style={{ top: menu.y }}
+    >
       <button
         type="button"
         title="Wrap text left"

@@ -38,15 +38,26 @@ export const LinkDialog: React.FC<LinkDialogProps> = ({
     <div className="editor-modal-overlay" onClick={onCancel}>
       <div
         className="editor-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="editor-link-dialog-title"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onCancel();
+        }}
       >
-        <h3>{isEditing ? "Edit Link" : "Insert Link"}</h3>
+        <h3 id="editor-link-dialog-title">
+          {isEditing ? "Edit Link" : "Insert Link"}
+        </h3>
         <input
+          aria-label="Link URL"
+          autoFocus
           value={url}
           onChange={(event) => onUrlChange(event.target.value)}
           placeholder="https:// or #hash"
         />
         <input
+          aria-label="Link text"
           value={text}
           onChange={(event) => onTextChange(event.target.value)}
           placeholder="Link text"
@@ -116,9 +127,17 @@ export const BibleDialog: React.FC<BibleDialogProps> = ({
     <div className="editor-modal-overlay" onClick={onCancel}>
       <div
         className="editor-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="editor-bible-dialog-title"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onCancel();
+        }}
       >
-        <h3>{isEditing ? "Edit Bible Link" : "Insert Bible Link"}</h3>
+        <h3 id="editor-bible-dialog-title">
+          {isEditing ? "Edit Bible Link" : "Insert Bible Link"}
+        </h3>
         <label className="editor-inline-label">
           Book
           <select
@@ -227,10 +246,16 @@ export const HighlightDialog: React.FC<HighlightDialogProps> = ({
     <div className="editor-modal-overlay" onClick={onClose}>
       <div
         className="editor-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="editor-highlight-dialog-title"
         onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onClose();
+        }}
         style={{ maxWidth: "500px", maxHeight: "600px", overflowY: "auto" }}
       >
-        <h3>Select Verse to Insert</h3>
+        <h3 id="editor-highlight-dialog-title">Select Verse to Insert</h3>
         {verses.length === 0 ? (
           <p style={{ color: "#666", marginTop: "20px" }}>
             No verses available in this chapter.

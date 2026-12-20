@@ -16,10 +16,14 @@ export type CrossReferenceChapterMap = Record<string, CrossReferenceVerseMap>;
 export type CrossReferenceBookMap = Record<string, CrossReferenceChapterMap>;
 
 const CROSS_REFERENCES_TO_PATH = "./public/Refdata/cross_references_to.json";
-const CROSS_REFERENCES_FROM_PATH = "./public/Refdata/cross_references_from.json";
+const CROSS_REFERENCES_FROM_PATH =
+  "./public/Refdata/cross_references_from.json";
 const BOOK_TOKENS_PATH = "./public/Refdata/books.json";
 
-function createCachedJsonFetcher<T>(path: string, validate: (json: unknown) => T) {
+function createCachedJsonFetcher<T>(
+  path: string,
+  validate: (json: unknown) => T,
+) {
   let cached: T | null = null;
   let pending: Promise<T> | null = null;
 
@@ -74,7 +78,10 @@ const crossReferencesFromFetcher = createCachedJsonFetcher(
   CROSS_REFERENCES_FROM_PATH,
   validateBookMap,
 );
-const bookTokensFetcher = createCachedJsonFetcher(BOOK_TOKENS_PATH, validateBookTokens);
+const bookTokensFetcher = createCachedJsonFetcher(
+  BOOK_TOKENS_PATH,
+  validateBookTokens,
+);
 
 /**
  * Fetches `cross_references_to.json` (keyed by the *target* verse). For a
@@ -117,5 +124,8 @@ export function getVerseLinks(
   chapterNumber: number,
   verseNumber: number,
 ): CrossReferenceLink[] {
-  return getChapterVerseLinks(data, bookToken, chapterNumber)[String(verseNumber)] ?? [];
+  return (
+    getChapterVerseLinks(data, bookToken, chapterNumber)[String(verseNumber)] ??
+    []
+  );
 }

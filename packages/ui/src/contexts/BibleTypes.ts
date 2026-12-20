@@ -12,12 +12,7 @@ export interface TabState {
 }
 
 export type HighlightColor =
-  | "green"
-  | "blue"
-  | "pink"
-  | "red"
-  | "orange"
-  | "purple";
+  "green" | "blue" | "pink" | "red" | "orange" | "purple";
 
 export interface HighlightData {
   verse: number;

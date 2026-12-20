@@ -10,7 +10,7 @@ export interface SearchResult {
 /**
  * Search the Bible text for a keyword
  * Returns all matching verses with book, chapter, verse info
- * 
+ *
  * Supports word boundary matching:
  * - " key" (leading space) matches only when "key" starts a word
  * - "key " (trailing space) matches only when "key" ends a word
@@ -92,7 +92,7 @@ function escapeRegex(str: string): string {
 /**
  * Highlight the search query in the verse text by wrapping it in a span
  * Returns an array with indices where matches occur
- * 
+ *
  * Respects word boundaries from leading/trailing spaces in keyword
  */
 export interface HighlightPart {

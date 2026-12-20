@@ -146,7 +146,9 @@ export const BOOK_GROUPS: BookGroup[] = [
 ];
 
 export const normalizeBookAlias = (book: string) =>
-  toArabicOrdinalBook(book).replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+  toArabicOrdinalBook(book)
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toLowerCase();
 
 export const normalizeReferenceRange = (reference: string) => {
   return reference.split("-")[0].trim();
@@ -159,12 +161,11 @@ export const formatReferenceDisplay = (reference: string) => {
 
   const [, bookToken, chapterText, verseText] = match;
   const canonicalBookName =
-    BOOK_GROUPS.flatMap((group) => group.books)
-      .find((aliases) =>
-        aliases.some(
-          (alias) => normalizeBookAlias(alias) === normalizeBookAlias(bookToken),
-        ),
-      )?.[0] ?? bookToken;
+    BOOK_GROUPS.flatMap((group) => group.books).find((aliases) =>
+      aliases.some(
+        (alias) => normalizeBookAlias(alias) === normalizeBookAlias(bookToken),
+      ),
+    )?.[0] ?? bookToken;
 
   return `${canonicalBookName}:${chapterText}:${verseText}`;
 };
@@ -178,7 +179,9 @@ export const extractCrossReferenceBookToken = (reference: string) => {
 export const extractCrossReferenceChapterKeys = (reference: string) => {
   const normalizedReference = normalizeReferenceRange(reference);
   const chapterKeys: string[] = [];
-  const matches = normalizedReference.matchAll(/([1-3]?[A-Za-z]+)\.(\d+)\.\d+/g);
+  const matches = normalizedReference.matchAll(
+    /([1-3]?[A-Za-z]+)\.(\d+)\.\d+/g,
+  );
   for (const [, book, chapter] of matches) {
     chapterKeys.push(`${book}.${chapter}`);
   }

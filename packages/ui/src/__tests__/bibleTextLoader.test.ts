@@ -47,7 +47,7 @@ describe("fetchBibleText", () => {
     const result = await fetchBibleText();
 
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("Catholic-Public-Domain-Version.json")
+      expect.stringContaining("Catholic-Public-Domain-Version.json"),
     );
     expect(result.bibleText).toEqual(json);
     expect(result.bookNames).toEqual(["Genesis"]);
@@ -63,7 +63,7 @@ describe("fetchBibleText", () => {
     await fetchBibleText("douay-rheims");
 
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("Douay-Rheims.json")
+      expect.stringContaining("Douay-Rheims.json"),
     );
   });
 
@@ -81,11 +81,7 @@ describe("fetchBibleText", () => {
 
   test("returns bookNames array from books.name fields", async () => {
     const json = {
-      books: [
-        { name: "Genesis" },
-        { name: "Exodus" },
-        { name: "Matthew" },
-      ],
+      books: [{ name: "Genesis" }, { name: "Exodus" }, { name: "Matthew" }],
     };
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
@@ -153,7 +149,7 @@ describe("fetchBibleText", () => {
     await fetchBibleText("unknown" as any);
 
     expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("Catholic-Public-Domain-Version.json")
+      expect.stringContaining("Catholic-Public-Domain-Version.json"),
     );
   });
 });

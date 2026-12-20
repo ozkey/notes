@@ -33,7 +33,7 @@ describe("escapeHtml", () => {
 
   test("escapes all special chars in one string", () => {
     expect(escapeHtml('<a href="x&y">it\'s</a>')).toBe(
-      "&lt;a href=&quot;x&amp;y&quot;&gt;it&#39;s&lt;/a&gt;"
+      "&lt;a href=&quot;x&amp;y&quot;&gt;it&#39;s&lt;/a&gt;",
     );
   });
 
@@ -234,7 +234,9 @@ describe("readFileAsDataUrl", () => {
       onerror: null as any,
       result: "data:image/png;base64,abc",
     };
-    jest.spyOn(global, "FileReader").mockImplementation(() => mockReader as any);
+    jest
+      .spyOn(global, "FileReader")
+      .mockImplementation(() => mockReader as any);
 
     const promise = readFileAsDataUrl(new Blob(["data"]));
     mockReader.onload();
@@ -250,7 +252,9 @@ describe("readFileAsDataUrl", () => {
       onerror: null as any,
       result: null,
     };
-    jest.spyOn(global, "FileReader").mockImplementation(() => mockReader as any);
+    jest
+      .spyOn(global, "FileReader")
+      .mockImplementation(() => mockReader as any);
 
     const promise = readFileAsDataUrl(new Blob(["data"]));
     mockReader.onerror();

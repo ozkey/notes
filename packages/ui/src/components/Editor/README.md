@@ -27,9 +27,11 @@ Editor/
 ## Module Descriptions
 
 ### `types.ts` (~70 lines)
+
 **Purpose:** Centralized TypeScript type definitions
 
 **Key Types:**
+
 - `EditorProps` - Component props (value, lastFileSyncDate, onChange)
 - `LinkMenuState` - Context menu state for links
 - `ImageMenuState` - Context menu state for images
@@ -43,9 +45,11 @@ Editor/
 ---
 
 ### `utils.ts` (~160 lines)
+
 **Purpose:** General utility functions for HTML handling, image processing, and DOM manipulation
 
 **Key Functions:**
+
 - `escapeHtml()` - Prevents XSS attacks by escaping HTML
 - `getBibleBooks()` - Retrieves Bible book list from window global
 - `parseBibleBookmarkHash()` - Parses Bible reference URLs (e.g., "#Genesis:3")
@@ -61,9 +65,11 @@ Editor/
 ---
 
 ### `selectionUtils.ts` (~110 lines)
+
 **Purpose:** Text selection and undo/redo functionality
 
 **Key Functions:**
+
 - `withSelectedNode()` - Performs operations on selected text
 - `replaceElementUndoably()` - Replaces DOM elements with undo support
 - `serializeRange()` / `deserializeRange()` - Persist a selection as child-index paths so it can be rebuilt after the editor DOM is re-created (used so link/Bible/highlight insertions land at the caret instead of the end of the document)
@@ -71,6 +77,7 @@ Editor/
 - `removeNodeUndoably()` - Removes nodes with undo support
 
 **Key Concepts:**
+
 - Uses `document.execCommand()` for undo/redo support
 - Falls back to direct DOM manipulation if execCommand fails
 - Uses unique tokens to find replaced elements
@@ -80,9 +87,11 @@ Editor/
 ---
 
 ### `formattingUtils.ts` (~110 lines)
+
 **Purpose:** Text and block formatting operations
 
 **Key Functions:**
+
 - `runExec()` - Executes document commands with editor focusing
 - `runFormatBlock()` - Applies block-level formatting (h1-h3, p, etc.)
 - `applyAlertVariant()` - Applies alert styling (info, warning, error)
@@ -95,19 +104,20 @@ Editor/
 ---
 
 ### `imageUtils.ts` (~180 lines)
+
 **Purpose:** Image handling, resizing, and alignment
 
 **Key Functions:**
+
 - `updateResizeOverlayFromImage()` - Positions resize handle overlay
-- `setImageLayoutStyles()` - Applies size classes (small/medium/full)
 - `setImageAlignmentStyles()` - Applies alignment (left/center/right)
-- `applyImageLayout()` - Applies both layout and alignment
-- `applyImageAlignment()` - Applies only alignment
+- `applyImageAlignment()` - Applies alignment
 - `removeImage()` - Deletes image from editor
 - `insertImages()` - Inserts multiple images with compression
 
 **Key Concepts:**
-- Image sizing: small (33%), medium (66%), full (100%)
+
+- Images can be resized using the drag handle
 - Three alignment modes with specific margin/float rules
 - Automatic image compression to WebP format
 
@@ -116,15 +126,18 @@ Editor/
 ---
 
 ### `linkUtils.ts` (~140 lines)
+
 **Purpose:** Link and Bible bookmark operations
 
 **Key Functions:**
+
 - `submitLink()` - Creates or updates a regular link
 - `removeLink()` - Removes a link element
 - `openLink()` - Opens link safely in browser
 - `submitBibleBookmark()` - Creates or updates Bible reference link
 
 **Security Features:**
+
 - Validates URLs before opening (`canOpenLinkHref`)
 - Escapes double quotes in generated link href/text (note: `rel="noopener noreferrer"` is not currently added)
 
@@ -133,9 +146,11 @@ Editor/
 ---
 
 ### `tableUtils.ts` (~140 lines)
+
 **Purpose:** Table creation and manipulation
 
 **Key Functions:**
+
 - `withCurrentCell()` - Helper to perform actions on current cell
 - `insertTable()` - Creates 2x2 table at selection
 - `addTableRow()` - Inserts row after current row
@@ -149,12 +164,15 @@ Editor/
 ---
 
 ### `toolbarConfig.ts` (~75 lines)
+
 **Purpose:** Toolbar button configuration and definitions
 
 **Key Function:**
+
 - `buildToolbarButtons()` - Returns organized button configuration
 
 **Button Groups:**
+
 - **Top:** Undo, Redo
 - **Formatting:** Bold, Italic, Underline, Strikethrough, Lists, Indents
 
@@ -163,14 +181,17 @@ Editor/
 ---
 
 ### `dialogs.tsx` (~210 lines)
+
 **Purpose:** Dialog sub-components for user input
 
 **Components:**
+
 - `LinkDialog` - Insert/edit regular link
 - `BibleDialog` - Insert/edit Bible bookmark
 - `HighlightDialog` - Select verse for highlight badge
 
 **Design:**
+
 - Modal overlay with click-outside-to-close
 - Organized input fields with clear labels
 - Conditional rendering based on `show` prop
@@ -180,11 +201,13 @@ Editor/
 ---
 
 ### `menus.tsx` (~150 lines)
+
 **Purpose:** Context menu sub-components
 
 **Components:**
+
 - `LinkContextMenu` - Right-click menu for links (Open, Edit, Remove)
-- `ImageContextMenu` - Right-click menu for images (Layout, Alignment, Delete)
+- `ImageContextMenu` - Context menu for images (Alignment, Delete)
 - `ImageResizeOverlay` - Resize handle overlay for images
 
 **When to modify:** When adding context menu options
@@ -192,9 +215,11 @@ Editor/
 ---
 
 ### `Editor.tsx` (~600 lines with comments)
+
 **Purpose:** Main component orchestrating all functionality
 
 **Structure:**
+
 ```
 STATE MANAGEMENT         - Define all React state
 REFS                     - Persistent references across renders
@@ -213,6 +238,7 @@ RENDER                   - JSX structure
 ```
 
 **Key Improvements:**
+
 - ~1000 lines reduced to ~600 with extensive comments
 - Clear section separation with visual markers
 - Extensive comments explaining each section and complex logic
@@ -228,12 +254,7 @@ import Editor from "./Editor";
 function MyComponent() {
   const [content, setContent] = useState("");
 
-  return (
-    <Editor
-      value={content}
-      onChange={(html) => setContent(html)}
-    />
-  );
+  return <Editor value={content} onChange={(html) => setContent(html)} />;
 }
 ```
 
@@ -279,7 +300,7 @@ Key areas to test after modifications:
 
 3. **Image Operations:**
    - Images compress and resize
-   - Alignment and layout apply correctly
+   - Alignment applies correctly
    - Resize handle works smoothly
 
 4. **Table Operations:**
@@ -328,6 +349,7 @@ See `Editor.css` for styling. Key classes:
 ## Browser Compatibility
 
 Requires modern browser with support for:
+
 - `contentEditable`
 - `document.execCommand()`
 - `FileReader` API

@@ -6,7 +6,10 @@ import TableChartIcon from "@mui/icons-material/TableChart";
 import EditLocationIcon from "@mui/icons-material/EditLocation";
 import LinkIcon from "@mui/icons-material/Link";
 import BibleContext from "../../contexts/BibleContext";
-import { articleIdsMatch, normalizeArticleId } from "../../contexts/BibleContextUtils";
+import {
+  articleIdsMatch,
+  normalizeArticleId,
+} from "../../contexts/BibleContextUtils";
 
 // Import types
 import type {
@@ -39,14 +42,12 @@ import {
   runFormatBlock,
   applyAlertVariant,
   insertHtmlAtSelection,
+  normalizeEditorRoot,
   getColorForHighlight,
   createHighlightBadgeHtml,
 } from "./formattingUtils";
 import {
   updateResizeOverlayFromImage,
-  setImageLayoutStyles,
-  setImageAlignmentStyles,
-  applyImageLayout,
   applyImageAlignment,
   removeImage as removeImageUtil,
   insertImages,
@@ -150,10 +151,13 @@ export default function Editor({
   // REFS - Persistent references across renders
   // ============================================================================
 
+  const editorContainerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const savedPathRef = useRef<SerializedRange | null>(null);
   const activeResizeRef = useRef<ActiveResizeState | null>(null);
+  const pendingExternalHtmlRef = useRef<string | null>(null);
+  const draggingImageRef = useRef<HTMLImageElement | null>(null);
 
   /**
    * Updates the tag breadcrumb based on current cursor position
@@ -239,6 +243,7 @@ export default function Editor({
    * Emits content changes to the parent component
    */
   const emitContent = (nextHtml: string) => {
+    pendingExternalHtmlRef.current = nextHtml;
     setContent((prev) => (prev === nextHtml ? prev : nextHtml));
     onChange?.(nextHtml);
   };
@@ -413,6 +418,18 @@ export default function Editor({
   useEffect(() => {
     if (isEditing || sourceMode) return;
     const next = value || "";
+    const pending = pendingExternalHtmlRef.current;
+    if (pending !== null && pending !== next) {
+      // Keep an emitted edit until the controlled parent echoes it back.
+      // This prevents stale `value` props from reverting source/visual changes.
+      setContent((previous) => (previous === pending ? previous : pending));
+      setSourceDraft(pending);
+      if (editorRef.current && editorRef.current.innerHTML !== pending) {
+        editorRef.current.innerHTML = pending;
+      }
+      return;
+    }
+    pendingExternalHtmlRef.current = null;
     setContent((previous) => (previous === next ? previous : next));
     setSourceDraft(next);
     if (editorRef.current && editorRef.current.innerHTML !== next) {
@@ -434,7 +451,22 @@ export default function Editor({
     }
   }, [content, sourceMode]);
 
-
+  /**
+   * Effect: Keep the editor root clean after browser-driven DOM changes.
+   * Native undo/redo replays the raw execCommand("insertHTML") mutations,
+   * bypassing the JS repair in insertHtmlAtSelection: Redo re-inserts
+   * contenteditable="false" nodes as root-level siblings of the caret's
+   * block plus the temporary caret-marker span (ticket 006). A
+   * MutationObserver reapplies the same normalization on any root-level
+   * mutation, regardless of what produced it.
+   */
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || sourceMode) return;
+    const observer = new MutationObserver(() => normalizeEditorRoot(editor));
+    observer.observe(editor, { childList: true });
+    return () => observer.disconnect();
+  }, [sourceMode]);
 
   /**
    * Effect: Track the selection while it is inside the editor so toolbar,
@@ -683,23 +715,6 @@ export default function Editor({
     await insertImages(files, editorRef, insertHtml);
   };
 
-  const handleApplyImageLayout = (
-    size: "small" | "medium" | "full",
-    align: "left" | "center" | "right",
-  ) => {
-    if (!imageMenu?.image) return;
-    applyImageLayout(
-      imageMenu.image,
-      size,
-      align,
-      editorRef,
-      savedRangeRef,
-      setImageMenu,
-      updateResizeOverlay,
-      syncFromEditor,
-    );
-  };
-
   const handleApplyImageAlignment = (align: "left" | "center" | "right") => {
     if (!imageMenu?.image) return;
     applyImageAlignment(
@@ -781,10 +796,7 @@ export default function Editor({
   // TOOLBAR BUTTONS
   // ============================================================================
 
-  const toolbarButtons = useMemo(
-    () => buildToolbarButtons(execCommand),
-    [],
-  );
+  const toolbarButtons = useMemo(() => buildToolbarButtons(execCommand), []);
 
   const bibleBooks = getBibleBooks();
 
@@ -793,7 +805,7 @@ export default function Editor({
   // ============================================================================
 
   return (
-    <div className="custom-editor">
+    <div className="custom-editor" ref={editorContainerRef}>
       {/* Main toolbar */}
       <div className="editor-toolbar">
         {/* Top row: undo, redo, heading select, text formatting */}
@@ -885,6 +897,9 @@ export default function Editor({
             <input
               type="file"
               accept="image/*"
+              multiple
+              title="Insert image"
+              aria-label="Insert image"
               onChange={(event) => {
                 if (!event.target.files?.length) return;
                 void handleInsertImages(event.target.files);
@@ -1023,9 +1038,6 @@ export default function Editor({
 
       <ImageContextMenu
         menu={imageMenu}
-        onLayoutSmall={() => handleApplyImageLayout("small", "left")}
-        onLayoutMedium={() => handleApplyImageLayout("medium", "center")}
-        onLayoutFull={() => handleApplyImageLayout("full", "center")}
         onAlignLeft={() => handleApplyImageAlignment("left")}
         onAlignCenter={() => handleApplyImageAlignment("center")}
         onAlignRight={() => handleApplyImageAlignment("right")}
@@ -1097,6 +1109,57 @@ export default function Editor({
             saveSelection();
             updateTagBreadcrumb();
           }}
+          onDragStart={(event) => {
+            const image = (event.target as HTMLElement).closest("img");
+            if (image instanceof HTMLImageElement) {
+              draggingImageRef.current = image;
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("application/x-editor-image", "move");
+            }
+          }}
+          onDragOver={(event) => {
+            if (
+              draggingImageRef.current ||
+              event.dataTransfer.types.includes("Files")
+            ) {
+              event.preventDefault();
+              event.dataTransfer.dropEffect = draggingImageRef.current
+                ? "move"
+                : "copy";
+            }
+          }}
+          onDrop={(event) => {
+            if (draggingImageRef.current) {
+              event.preventDefault();
+              const image = draggingImageRef.current;
+              draggingImageRef.current = null;
+              const range = (
+                document as Document & {
+                  caretRangeFromPoint?: (
+                    x: number,
+                    y: number,
+                  ) => Range | null;
+                }
+              ).caretRangeFromPoint?.(event.clientX, event.clientY);
+              if (
+                !range ||
+                !editorRef.current?.contains(range.commonAncestorContainer)
+              ) {
+                return;
+              }
+              image.remove();
+              range.insertNode(image);
+              syncFromEditor();
+              saveSelection();
+              return;
+            }
+            if (!event.dataTransfer?.files?.length) return;
+            event.preventDefault();
+            void handleInsertImages(event.dataTransfer.files);
+          }}
+          onDragEnd={() => {
+            draggingImageRef.current = null;
+          }}
           onClick={(event) => {
             updateTagBreadcrumb();
             const element = event.target as HTMLElement;
@@ -1105,10 +1168,11 @@ export default function Editor({
             const image = element.closest("img");
             if (image instanceof HTMLImageElement) {
               const rect = image.getBoundingClientRect();
+              const containerRect =
+                editorContainerRef.current!.getBoundingClientRect();
               setImageMenu({
                 image,
-                x: rect.left,
-                y: rect.bottom + 6,
+                y: rect.bottom - containerRect.top + 6,
               });
               updateResizeOverlay();
               setLinkMenu(null);
@@ -1132,18 +1196,14 @@ export default function Editor({
               anchor,
               x: rect.left,
               y: rect.bottom + 6,
-              isBibleLink: parseBibleBookmarkHash(href) !== null || isArticleLink,
+              isBibleLink:
+                parseBibleBookmarkHash(href) !== null || isArticleLink,
             });
           }}
           onPaste={(event) => {
             if (!event.clipboardData?.files?.length) return;
             event.preventDefault();
             void handleInsertImages(event.clipboardData.files);
-          }}
-          onDrop={(event) => {
-            if (!event.dataTransfer?.files?.length) return;
-            event.preventDefault();
-            void handleInsertImages(event.dataTransfer.files);
           }}
         />
       )}

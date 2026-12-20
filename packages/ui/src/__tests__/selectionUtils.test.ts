@@ -3,6 +3,7 @@ import {
   replaceElementUndoably,
   replaceNodeWithTextUndoably,
   removeNodeUndoably,
+  unwrapNodeUndoably,
   serializeRange,
   deserializeRange,
 } from "../components/Editor/selectionUtils";
@@ -38,7 +39,9 @@ describe("serializeRange / deserializeRange", () => {
   });
 });
 
-function makeEditorRef(el: HTMLDivElement | null): React.RefObject<HTMLDivElement | null> {
+function makeEditorRef(
+  el: HTMLDivElement | null,
+): React.RefObject<HTMLDivElement | null> {
   return { current: el } as React.RefObject<HTMLDivElement | null>;
 }
 
@@ -109,9 +112,14 @@ describe("replaceElementUndoably", () => {
     const span = document.createElement("span");
     document.body.appendChild(span);
 
-    const result = replaceElementUndoably(span, makeEditorRef(null), makeSavedRangeRef(), (d) => {
-      d.textContent = "changed";
-    });
+    const result = replaceElementUndoably(
+      span,
+      makeEditorRef(null),
+      makeSavedRangeRef(),
+      (d) => {
+        d.textContent = "changed";
+      },
+    );
     expect(result).toBeNull();
   });
 
@@ -121,9 +129,14 @@ describe("replaceElementUndoably", () => {
     const span = document.createElement("span");
     // span is not appended to DOM
 
-    const result = replaceElementUndoably(span, makeEditorRef(editor), makeSavedRangeRef(), (d) => {
-      d.textContent = "changed";
-    });
+    const result = replaceElementUndoably(
+      span,
+      makeEditorRef(editor),
+      makeSavedRangeRef(),
+      (d) => {
+        d.textContent = "changed";
+      },
+    );
     expect(result).toBeNull();
   });
 
@@ -141,7 +154,9 @@ describe("replaceElementUndoably", () => {
       span,
       makeEditorRef(editor),
       makeSavedRangeRef(),
-      (_d) => { /* no change */ }
+      (_d) => {
+        /* no change */
+      },
     );
     expect(result).toBeNull();
     jest.restoreAllMocks();
@@ -163,7 +178,9 @@ describe("replaceElementUndoably", () => {
       span,
       makeEditorRef(editor),
       makeSavedRangeRef(),
-      (d) => { d.textContent = "changed"; }
+      (d) => {
+        d.textContent = "changed";
+      },
     );
 
     expect(result).not.toBeNull();
@@ -192,7 +209,11 @@ describe("replaceNodeWithTextUndoably", () => {
     const sel = mockSelection(span, range);
     jest.spyOn(window, "getSelection").mockReturnValue(sel as any);
 
-    const result = replaceNodeWithTextUndoably(span, makeEditorRef(editor), "new text");
+    const result = replaceNodeWithTextUndoably(
+      span,
+      makeEditorRef(editor),
+      "new text",
+    );
     expect(result).toBe(true);
     jest.restoreAllMocks();
   });
@@ -207,7 +228,11 @@ describe("replaceNodeWithTextUndoably", () => {
     // Return null selection to force withSelectedNode failure
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
-    const result = replaceNodeWithTextUndoably(span, makeEditorRef(editor), "fallback text");
+    const result = replaceNodeWithTextUndoably(
+      span,
+      makeEditorRef(editor),
+      "fallback text",
+    );
     expect(result).toBe(true);
     jest.restoreAllMocks();
   });
@@ -221,7 +246,11 @@ describe("replaceNodeWithTextUndoably", () => {
 
     jest.spyOn(window, "getSelection").mockReturnValue(null);
 
-    const result = replaceNodeWithTextUndoably(span, makeEditorRef(editor), "text");
+    const result = replaceNodeWithTextUndoably(
+      span,
+      makeEditorRef(editor),
+      "text",
+    );
     expect(result).toBe(false);
     jest.restoreAllMocks();
   });
@@ -270,6 +299,71 @@ describe("removeNodeUndoably", () => {
 
     const result = removeNodeUndoably(detachedSpan, makeEditorRef(editor));
     expect(result).toBe(false);
+    jest.restoreAllMocks();
+  });
+});
+
+// ─── unwrapNodeUndoably ───────────────────────────────────────────────────────
+
+describe("unwrapNodeUndoably", () => {
+  test("replaces an anchor with its text content (ticket 002)", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = '<p><a href="https://example.com">example link</a></p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    const result = unwrapNodeUndoably(anchor, makeEditorRef(editor));
+
+    expect(result).toBe(true);
+    expect(editor.querySelector("a")).toBeNull();
+    expect(editor.innerHTML).toBe("<p>example link</p>");
+    jest.restoreAllMocks();
+  });
+
+  test("preserves all descendant nodes, not just text", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML =
+      '<p>before <a href="#x"><b>bold</b> and <i>italic</i></a> after</p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    expect(unwrapNodeUndoably(anchor, makeEditorRef(editor))).toBe(true);
+    expect(editor.innerHTML).toBe(
+      "<p>before <b>bold</b> and <i>italic</i> after</p>",
+    );
+    jest.restoreAllMocks();
+  });
+
+  test("merges text nodes split apart by the unwrap", () => {
+    const editor = document.createElement("div");
+    editor.innerHTML = '<p>hello<a href="#x"> world</a>!</p>';
+    document.body.appendChild(editor);
+    const anchor = editor.querySelector("a")!;
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    expect(unwrapNodeUndoably(anchor, makeEditorRef(editor))).toBe(true);
+    expect(editor.innerHTML).toBe("<p>hello world!</p>");
+    // The surrounding text must be a single merged text node.
+    const paragraph = editor.querySelector("p")!;
+    expect(paragraph.childNodes).toHaveLength(1);
+    jest.restoreAllMocks();
+  });
+
+  test("returns false for a detached node", () => {
+    const editor = document.createElement("div");
+    document.body.appendChild(editor);
+    const detachedAnchor = document.createElement("a");
+
+    jest.spyOn(window, "getSelection").mockReturnValue(null);
+
+    expect(unwrapNodeUndoably(detachedAnchor, makeEditorRef(editor))).toBe(
+      false,
+    );
     jest.restoreAllMocks();
   });
 });

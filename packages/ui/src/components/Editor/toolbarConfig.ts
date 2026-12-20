@@ -77,13 +77,17 @@ export const buildToolbarButtons = (
     {
       key: "indent",
       label: "Indent",
-      icon: React.createElement(FormatIndentIncreaseIcon, { fontSize: "small" }),
+      icon: React.createElement(FormatIndentIncreaseIcon, {
+        fontSize: "small",
+      }),
       action: () => runExec("indent"),
     },
     {
       key: "outdent",
       label: "Outdent",
-      icon: React.createElement(FormatIndentDecreaseIcon, { fontSize: "small" }),
+      icon: React.createElement(FormatIndentDecreaseIcon, {
+        fontSize: "small",
+      }),
       action: () => runExec("outdent"),
     },
   ] as ToolbarButton[],

@@ -1,6 +1,8 @@
 import { saveNotesToFile, loadNotesFromFile } from "../contexts/notesFileIO";
 
-function makeFileHandleRef(val: any = null): React.MutableRefObject<any | null> {
+function makeFileHandleRef(
+  val: any = null,
+): React.MutableRefObject<any | null> {
   return { current: val } as React.MutableRefObject<any | null>;
 }
 
@@ -90,7 +92,9 @@ describe("saveNotesToFile", () => {
     const existingHandle = {
       createWritable: jest.fn().mockResolvedValue(writable),
     };
-    (window as any).showSaveFilePicker = jest.fn().mockResolvedValue(existingHandle);
+    (window as any).showSaveFilePicker = jest
+      .fn()
+      .mockResolvedValue(existingHandle);
 
     const fileHandleRef = makeFileHandleRef(existingHandle);
     await saveNotesToFile([], [], fileHandleRef);
@@ -108,7 +112,9 @@ describe("saveNotesToFile", () => {
     const didSave = await saveNotesToFile([], [], makeFileHandleRef());
 
     expect(didSave).toBe(false);
-    expect(window.alert).toHaveBeenCalledWith("Saving notes was cancelled or failed.");
+    expect(window.alert).toHaveBeenCalledWith(
+      "Saving notes was cancelled or failed.",
+    );
   });
 
   test("does not alert when save dialog is cancelled", async () => {
@@ -128,13 +134,19 @@ describe("saveNotesToFile", () => {
 describe("loadNotesFromFile", () => {
   function setupShowOpenFilePicker(content: string) {
     const file = makeFile(content);
-    (window as any).showOpenFilePicker = jest.fn().mockResolvedValue([{
-      getFile: () => Promise.resolve(file),
-    }]);
+    (window as any).showOpenFilePicker = jest.fn().mockResolvedValue([
+      {
+        getFile: () => Promise.resolve(file),
+      },
+    ]);
   }
 
   test("loads notes and articles from HTML file with DATA markers", async () => {
-    const data = { notes: [{ book: "Genesis", chapterNumber: 1, text: "Hello" }], articles: [{ id: "intro", text: "Intro" }], savedAt: "2024-01-01" };
+    const data = {
+      notes: [{ book: "Genesis", chapterNumber: 1, text: "Hello" }],
+      articles: [{ id: "intro", text: "Intro" }],
+      savedAt: "2024-01-01",
+    };
     const content = makeHtmlWithData(JSON.stringify(data));
     setupShowOpenFilePicker(content);
 
@@ -149,13 +161,20 @@ describe("loadNotesFromFile", () => {
   });
 
   test("loads notes-only object from HTML file", async () => {
-    const data = { notes: [{ book: "Exodus", chapterNumber: 2, text: "Text" }], savedAt: "" };
+    const data = {
+      notes: [{ book: "Exodus", chapterNumber: 2, text: "Text" }],
+      savedAt: "",
+    };
     setupShowOpenFilePicker(makeHtmlWithData(JSON.stringify(data)));
 
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
     expect(replaceAllNotes).toHaveBeenCalledWith(data.notes);
     expect(replaceAllArticles).toHaveBeenCalledWith([]);
@@ -168,20 +187,30 @@ describe("loadNotesFromFile", () => {
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
     expect(replaceAllNotes).toHaveBeenCalledWith(data);
     expect(replaceAllArticles).toHaveBeenCalledWith([]);
   });
 
   test("loads plain JSON object with notes array", async () => {
-    const data = { notes: [{ book: "Matthew", chapterNumber: 5, text: "Blessed" }] };
+    const data = {
+      notes: [{ book: "Matthew", chapterNumber: 5, text: "Blessed" }],
+    };
     setupShowOpenFilePicker(JSON.stringify(data));
 
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
     expect(replaceAllNotes).toHaveBeenCalledWith(data.notes);
   });
@@ -193,7 +222,11 @@ describe("loadNotesFromFile", () => {
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
     expect(replaceAllNotes).toHaveBeenCalledWith([
       { book: null, chapterNumber: 1, text: "Some plain text" },
@@ -207,7 +240,11 @@ describe("loadNotesFromFile", () => {
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
     expect(replaceAllNotes).toHaveBeenCalledWith([data]);
   });
@@ -218,9 +255,15 @@ describe("loadNotesFromFile", () => {
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
-    expect(window.alert).toHaveBeenCalledWith("Loading notes was cancelled or failed.");
+    expect(window.alert).toHaveBeenCalledWith(
+      "Loading notes was cancelled or failed.",
+    );
     expect(replaceAllNotes).not.toHaveBeenCalled();
   });
 
@@ -265,7 +308,11 @@ describe("loadNotesFromFile", () => {
     const replaceAllNotes = jest.fn();
     const replaceAllArticles = jest.fn();
 
-    await loadNotesFromFile(makeFileHandleRef(), replaceAllNotes, replaceAllArticles);
+    await loadNotesFromFile(
+      makeFileHandleRef(),
+      replaceAllNotes,
+      replaceAllArticles,
+    );
 
     expect(replaceAllNotes).not.toHaveBeenCalled();
   });

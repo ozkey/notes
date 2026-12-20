@@ -1,10 +1,12 @@
 // Utilities for link and Bible bookmark handling
 
+import { replaceElementUndoably, unwrapNodeUndoably } from "./selectionUtils";
 import {
-  replaceElementUndoably,
-  removeNodeUndoably,
-} from "./selectionUtils";
-import { createBibleBookmarkHtml, canOpenLinkHref, getBibleBooks } from "./utils";
+  createBibleBookmarkHtml,
+  canOpenLinkHref,
+  getBibleBooks,
+  escapeHtml,
+} from "./utils";
 
 /**
  * Submits a link insertion or edit
@@ -33,12 +35,14 @@ export const submitLink = (
   syncFromEditor: () => void,
 ) => {
   const href = url.trim();
-  if (!href) return;
+  if (!href || !canOpenLinkHref(href)) return;
 
   const linkText = text.trim() || href;
-  const safeHref = href.replace(/"/g, "&quot;");
-  const safeText = linkText.replace(/"/g, "&quot;");
-  const target = openNewTab ? ' target="_blank"' : "";
+  const safeHref = escapeHtml(href);
+  const safeText = escapeHtml(linkText);
+  const target = openNewTab
+    ? ' target="_blank" rel="noopener noreferrer"'
+    : "";
   const html = `<a href="${safeHref}"${target}>${safeText}</a>`;
 
   if (editingAnchor) {
@@ -54,7 +58,8 @@ export const submitLink = (
 };
 
 /**
- * Removes a link from the editor
+ * Removes a link from the editor, unwrapping the anchor so its text
+ * content is kept as plain text (ticket 002)
  * @param anchor - The anchor element to remove
  * @param editorRef - Reference to the editor element
  * @param savedRangeRef - Reference to selection state
@@ -68,7 +73,7 @@ export const removeLink = (
   setLinkMenu: (state: any) => void,
   syncFromEditor: () => void,
 ) => {
-  removeNodeUndoably(anchor, editorRef);
+  unwrapNodeUndoably(anchor, editorRef);
   setLinkMenu(null);
   syncFromEditor();
 };
@@ -82,7 +87,7 @@ export const openLink = (href: string) => {
   if (!canOpenLinkHref(href)) return;
   const isExternalUrl = /^https?:/.test(href);
   if (isExternalUrl) {
-    window.open(href, "_blank");
+    window.open(href, "_blank", "noopener,noreferrer");
   } else {
     window.location.href = href;
   }
@@ -119,8 +124,7 @@ export const submitBibleBookmark = (
     const updated = replaceElement(editingAnchor, (anchor) => {
       const wrapper = document.createElement("div");
       wrapper.innerHTML = createBibleBookmarkHtml(selection);
-      const replacement =
-        wrapper.firstElementChild as HTMLAnchorElement | null;
+      const replacement = wrapper.firstElementChild as HTMLAnchorElement | null;
       if (!replacement) return;
       anchor.setAttribute("href", replacement.getAttribute("href") || "#");
       anchor.textContent = replacement.textContent || "";

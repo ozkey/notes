@@ -1,0 +1,1 @@
+This is a folder that contains all the tickets for the project. Each ticket is represented as a separate file, and the files are organized in a way that makes it easy to track progress and manage tasks.
