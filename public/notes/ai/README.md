@@ -23,9 +23,7 @@ Only write `.json` files in `notes` and `articles`.
   "book": "Genesis",
   "chapterNumber": 1,
   "text": "<p>...</p>",
-  "highlights": [
-    { "verse": 5, "color": "blue" }
-  ]
+  "highlights": [{ "verse": 5, "color": "blue" }]
 }
 ```
 

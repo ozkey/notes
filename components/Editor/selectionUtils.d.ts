@@ -43,6 +43,16 @@ export declare const replaceElementUndoably: <T extends HTMLElement>(element: T,
  */
 export declare const replaceNodeWithTextUndoably: (node: Node, editorRef: React.RefObject<HTMLDivElement | null>, text: string) => boolean;
 /**
+ * Unwraps a node, replacing it with its children so its text content is
+ * preserved (e.g. removing a link keeps the link text as plain text).
+ * Unlike removeNodeUndoably, which deletes the node and everything inside
+ * it, this keeps the descendant content (ticket 002).
+ * @param node - The node to unwrap
+ * @param editorRef - Reference to the editor element
+ * @returns True if the unwrap was successful
+ */
+export declare const unwrapNodeUndoably: (node: Node, editorRef: React.RefObject<HTMLDivElement | null>) => boolean;
+/**
  * Removes a node from the DOM
  * Uses Range API instead of deprecated execCommand
  * @param node - The node to remove

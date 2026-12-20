@@ -42,6 +42,11 @@ export declare const addTableColumn: (editorRef: React.RefObject<HTMLDivElement 
 export declare const deleteTableColumn: (editorRef: React.RefObject<HTMLDivElement | null>, savedRangeRef: React.RefObject<Range | null>, syncFromEditor: () => void) => void;
 /**
  * Deletes the entire table containing the current cell
+ * Removes the live table via the undoable selection path (ticket 005).
+ * Unlike the row/column operations, this cannot go through
+ * replaceElementUndoably: that helper clones the element, applies the
+ * mutation to the detached draft and compares outerHTML — a mutation that
+ * removes the table entirely can never be expressed that way.
  * @param editorRef - Reference to the editor element
  * @param savedRangeRef - Reference to store the current selection
  * @param syncFromEditor - Callback to sync content

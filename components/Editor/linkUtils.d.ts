@@ -12,7 +12,8 @@
  */
 export declare const submitLink: (url: string, text: string, openNewTab: boolean, editingAnchor: HTMLAnchorElement | null, editorRef: React.RefObject<HTMLDivElement | null>, savedRangeRef: React.RefObject<Range | null>, insertHtmlAtSelection: (html: string) => void, replaceElement: <T extends HTMLElement>(element: T, mutate: (draft: T) => void) => T | null, syncFromEditor: () => void) => void;
 /**
- * Removes a link from the editor
+ * Removes a link from the editor, unwrapping the anchor so its text
+ * content is kept as plain text (ticket 002)
  * @param anchor - The anchor element to remove
  * @param editorRef - Reference to the editor element
  * @param savedRangeRef - Reference to selection state

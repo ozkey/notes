@@ -16,9 +16,6 @@ export declare const LinkContextMenu: React.FC<LinkMenuProps>;
  */
 interface ImageMenuProps {
     menu: ImageMenuState | null;
-    onLayoutSmall: () => void;
-    onLayoutMedium: () => void;
-    onLayoutFull: () => void;
     onAlignLeft: () => void;
     onAlignCenter: () => void;
     onAlignRight: () => void;
