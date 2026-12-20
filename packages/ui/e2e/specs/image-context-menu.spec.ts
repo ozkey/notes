@@ -23,28 +23,46 @@ test.describe("Image context menu", () => {
     await expect(floatingMenu(page)).toBeVisible();
   });
 
+  test("stays centered in the editor for images at different positions and after resizing", async ({ page }) => {
+    const src = `data:image/png;base64,${makeTestPng().buffer.toString("base64")}`;
+    await openEditor(page, {
+      value: `<p><img src="${src}" style="width: 40px; display: block"></p><p><img src="${src}" style="width: 40px; display: block; margin-left: auto"></p>`,
+    });
+
+    const images = editorContent(page).locator("img");
+    const expectCentered = async () => {
+      const editor = await editorContent(page).boundingBox();
+      const menu = await floatingMenu(page).boundingBox();
+      expect(editor).not.toBeNull();
+      expect(menu).not.toBeNull();
+      expect(
+        Math.abs(menu!.x + menu!.width / 2 - (editor!.x + editor!.width / 2)),
+      ).toBeLessThan(1);
+    };
+
+    for (const index of [0, 1]) {
+      await images.nth(index).click();
+      await expectCentered();
+      const image = await images.nth(index).boundingBox();
+      const menu = await floatingMenu(page).boundingBox();
+      expect(Math.abs(menu!.y - (image!.y + image!.height + 6))).toBeLessThan(1);
+    }
+
+    await page.setViewportSize({ width: 900, height: 720 });
+    await expectCentered();
+  });
+
   test("closes via the close button", async ({ page }) => {
     await insertImageAndOpenMenu(page);
     await floatingMenu(page).getByLabel("Close image menu").click();
     await expect(floatingMenu(page)).toBeHidden();
   });
 
-  test("applies the small layout", async ({ page }) => {
+  test("does not show image size presets", async ({ page }) => {
     await insertImageAndOpenMenu(page);
-    await floatingMenu(page).getByLabel("Small image size").click();
-    await expect(editorContent(page).locator("img.editor-image-small")).toHaveCount(1);
-  });
-
-  test("applies the medium layout", async ({ page }) => {
-    await insertImageAndOpenMenu(page);
-    await floatingMenu(page).getByLabel("Medium image size").click();
-    await expect(editorContent(page).locator("img.editor-image-medium")).toHaveCount(1);
-  });
-
-  test("applies the full layout", async ({ page }) => {
-    await insertImageAndOpenMenu(page);
-    await floatingMenu(page).getByLabel("Full width image").click();
-    await expect(editorContent(page).locator("img.editor-image-full")).toHaveCount(1);
+    await expect(floatingMenu(page).getByLabel("Small image size")).toHaveCount(0);
+    await expect(floatingMenu(page).getByLabel("Medium image size")).toHaveCount(0);
+    await expect(floatingMenu(page).getByLabel("Full width image")).toHaveCount(0);
   });
 
   test("aligns the image left", async ({ page }) => {

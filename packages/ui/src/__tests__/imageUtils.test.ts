@@ -1,8 +1,6 @@
 import {
   updateResizeOverlayFromImage,
-  setImageLayoutStyles,
   setImageAlignmentStyles,
-  applyImageLayout,
   applyImageAlignment,
   removeImage,
   insertImages,
@@ -54,28 +52,6 @@ describe("updateResizeOverlayFromImage", () => {
       width: 100,
       height: 50,
     });
-  });
-});
-
-// ─── setImageLayoutStyles ─────────────────────────────────────────────────────
-
-describe("setImageLayoutStyles", () => {
-  test("applies 'editor-image editor-image-small' for small layout", () => {
-    const img = document.createElement("img");
-    setImageLayoutStyles(img, "small");
-    expect(img.className).toBe("editor-image editor-image-small");
-  });
-
-  test("applies 'editor-image editor-image-medium' for medium layout", () => {
-    const img = document.createElement("img");
-    setImageLayoutStyles(img, "medium");
-    expect(img.className).toBe("editor-image editor-image-medium");
-  });
-
-  test("applies 'editor-image editor-image-full' for full layout", () => {
-    const img = document.createElement("img");
-    setImageLayoutStyles(img, "full");
-    expect(img.className).toBe("editor-image editor-image-full");
   });
 });
 
@@ -132,72 +108,6 @@ describe("removeImage", () => {
     expect(setImageMenu).toHaveBeenCalledWith(null);
     expect(setResizeOverlay).toHaveBeenCalledWith(null);
     expect(syncFromEditor).toHaveBeenCalled();
-    jest.restoreAllMocks();
-  });
-});
-
-// ─── applyImageLayout ─────────────────────────────────────────────────────────
-
-describe("applyImageLayout", () => {
-  test("returns early when replaceElementUndoably returns null (element not connected)", () => {
-    const img = document.createElement("img");
-    // img is NOT connected to the DOM, so replaceElementUndoably returns null
-    const editor = document.createElement("div");
-    document.body.appendChild(editor);
-
-    const setImageMenu = jest.fn();
-    const updateResizeOverlay = jest.fn();
-    const syncFromEditor = jest.fn();
-
-    applyImageLayout(
-      img,
-      "small",
-      "left",
-      makeEditorRef(editor),
-      makeSavedRangeRef(),
-      setImageMenu,
-      updateResizeOverlay,
-      syncFromEditor,
-    );
-
-    expect(setImageMenu).not.toHaveBeenCalled();
-    expect(syncFromEditor).not.toHaveBeenCalled();
-  });
-
-  test("updates menu and syncs when element is successfully replaced", () => {
-    const editor = document.createElement("div");
-    const img = document.createElement("img");
-    img.className = "editor-image";
-    editor.appendChild(img);
-    document.body.appendChild(editor);
-
-    const range = document.createRange();
-    range.selectNode(img);
-    jest.spyOn(window, "getSelection").mockReturnValue({
-      anchorNode: img,
-      rangeCount: 1,
-      removeAllRanges: jest.fn(),
-      addRange: jest.fn(),
-      getRangeAt: jest.fn().mockReturnValue(range),
-    } as any);
-
-    const setImageMenu = jest.fn();
-    const updateResizeOverlay = jest.fn();
-    const syncFromEditor = jest.fn();
-
-    applyImageLayout(
-      img,
-      "medium",
-      "center",
-      makeEditorRef(editor),
-      makeSavedRangeRef(),
-      setImageMenu,
-      updateResizeOverlay,
-      syncFromEditor,
-    );
-
-    // nextImage might not be null since we provide real DOM
-    // Just verify no errors thrown
     jest.restoreAllMocks();
   });
 });

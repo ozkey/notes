@@ -48,9 +48,6 @@ import {
 } from "./formattingUtils";
 import {
   updateResizeOverlayFromImage,
-  setImageLayoutStyles,
-  setImageAlignmentStyles,
-  applyImageLayout,
   applyImageAlignment,
   removeImage as removeImageUtil,
   insertImages,
@@ -154,6 +151,7 @@ export default function Editor({
   // REFS - Persistent references across renders
   // ============================================================================
 
+  const editorContainerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const savedRangeRef = useRef<Range | null>(null);
   const savedPathRef = useRef<SerializedRange | null>(null);
@@ -717,23 +715,6 @@ export default function Editor({
     await insertImages(files, editorRef, insertHtml);
   };
 
-  const handleApplyImageLayout = (
-    size: "small" | "medium" | "full",
-    align: "left" | "center" | "right",
-  ) => {
-    if (!imageMenu?.image) return;
-    applyImageLayout(
-      imageMenu.image,
-      size,
-      align,
-      editorRef,
-      savedRangeRef,
-      setImageMenu,
-      updateResizeOverlay,
-      syncFromEditor,
-    );
-  };
-
   const handleApplyImageAlignment = (align: "left" | "center" | "right") => {
     if (!imageMenu?.image) return;
     applyImageAlignment(
@@ -824,7 +805,7 @@ export default function Editor({
   // ============================================================================
 
   return (
-    <div className="custom-editor">
+    <div className="custom-editor" ref={editorContainerRef}>
       {/* Main toolbar */}
       <div className="editor-toolbar">
         {/* Top row: undo, redo, heading select, text formatting */}
@@ -1057,9 +1038,6 @@ export default function Editor({
 
       <ImageContextMenu
         menu={imageMenu}
-        onLayoutSmall={() => handleApplyImageLayout("small", "left")}
-        onLayoutMedium={() => handleApplyImageLayout("medium", "center")}
-        onLayoutFull={() => handleApplyImageLayout("full", "center")}
         onAlignLeft={() => handleApplyImageAlignment("left")}
         onAlignCenter={() => handleApplyImageAlignment("center")}
         onAlignRight={() => handleApplyImageAlignment("right")}
@@ -1190,10 +1168,11 @@ export default function Editor({
             const image = element.closest("img");
             if (image instanceof HTMLImageElement) {
               const rect = image.getBoundingClientRect();
+              const containerRect =
+                editorContainerRef.current!.getBoundingClientRect();
               setImageMenu({
                 image,
-                x: rect.left,
-                y: rect.bottom + 6,
+                y: rect.bottom - containerRect.top + 6,
               });
               updateResizeOverlay();
               setLinkMenu(null);

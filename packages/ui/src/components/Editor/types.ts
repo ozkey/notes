@@ -31,7 +31,6 @@ export type LinkMenuState = {
  * Tracks position and the image element being edited
  */
 export type ImageMenuState = {
-  x: number;
   y: number;
   image: HTMLImageElement;
 };

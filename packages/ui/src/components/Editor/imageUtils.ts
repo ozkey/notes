@@ -22,18 +22,6 @@ export const updateResizeOverlayFromImage = (
 };
 
 /**
- * Applies CSS classes to set image layout (size and float)
- * @param image - The image element to style
- * @param layout - The layout type (small, medium, full)
- */
-export const setImageLayoutStyles = (
-  image: HTMLImageElement,
-  layout: "small" | "medium" | "full",
-) => {
-  image.className = `editor-image editor-image-${layout}`;
-};
-
-/**
  * Applies alignment styles (float) to an image
  * @param image - The image element to align
  * @param align - The alignment direction (left, center, right)
@@ -55,44 +43,6 @@ export const setImageAlignmentStyles = (
     image.style.margin = "0 0 1em 1em";
     image.style.display = "";
   }
-};
-
-/**
- * Applies both layout and alignment to an image
- * @param image - The image element to style
- * @param layout - The layout type
- * @param align - The alignment direction
- * @param editorRef - Reference to the editor element
- * @param savedRangeRef - Reference to selection state
- * @param setImageMenu - State setter for image menu
- * @param updateResizeOverlay - Function to update resize overlay
- * @param syncFromEditor - Callback to sync content
- */
-export const applyImageLayout = (
-  image: HTMLImageElement,
-  layout: "small" | "medium" | "full",
-  align: "left" | "center" | "right",
-  editorRef: React.RefObject<HTMLDivElement | null>,
-  savedRangeRef: React.RefObject<Range | null>,
-  setImageMenu: (state: any) => void,
-  updateResizeOverlay: () => void,
-  syncFromEditor: () => void,
-) => {
-  const nextImage = replaceElementUndoably(
-    image,
-    editorRef,
-    savedRangeRef,
-    (img) => {
-      setImageLayoutStyles(img, layout);
-      setImageAlignmentStyles(img, align);
-    },
-  );
-  if (!nextImage) return;
-  setImageMenu((previous: any) =>
-    previous ? { ...previous, image: nextImage } : previous,
-  );
-  updateResizeOverlay();
-  syncFromEditor();
 };
 
 /**

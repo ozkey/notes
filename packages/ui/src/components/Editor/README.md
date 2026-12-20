@@ -110,16 +110,14 @@ Editor/
 **Key Functions:**
 
 - `updateResizeOverlayFromImage()` - Positions resize handle overlay
-- `setImageLayoutStyles()` - Applies size classes (small/medium/full)
 - `setImageAlignmentStyles()` - Applies alignment (left/center/right)
-- `applyImageLayout()` - Applies both layout and alignment
-- `applyImageAlignment()` - Applies only alignment
+- `applyImageAlignment()` - Applies alignment
 - `removeImage()` - Deletes image from editor
 - `insertImages()` - Inserts multiple images with compression
 
 **Key Concepts:**
 
-- Image sizing: small (33%), medium (66%), full (100%)
+- Images can be resized using the drag handle
 - Three alignment modes with specific margin/float rules
 - Automatic image compression to WebP format
 
@@ -209,7 +207,7 @@ Editor/
 **Components:**
 
 - `LinkContextMenu` - Right-click menu for links (Open, Edit, Remove)
-- `ImageContextMenu` - Right-click menu for images (Layout, Alignment, Delete)
+- `ImageContextMenu` - Context menu for images (Alignment, Delete)
 - `ImageResizeOverlay` - Resize handle overlay for images
 
 **When to modify:** When adding context menu options
@@ -302,7 +300,7 @@ Key areas to test after modifications:
 
 3. **Image Operations:**
    - Images compress and resize
-   - Alignment and layout apply correctly
+   - Alignment applies correctly
    - Resize handle works smoothly
 
 4. **Table Operations:**

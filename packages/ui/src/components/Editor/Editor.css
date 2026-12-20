@@ -232,6 +232,12 @@ blockquote.editor-alert-error {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
+.editor-image-menu {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .editor-image-resize-overlay {
   position: fixed;
   z-index: 21;

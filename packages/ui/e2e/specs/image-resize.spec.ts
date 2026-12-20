@@ -4,6 +4,7 @@ import {
   editorContent,
   imageFileInput,
   floatingMenu,
+  changeOutput,
   makeTestPng,
 } from "../helpers/editor";
 
@@ -20,25 +21,35 @@ test.describe("Image resize handle", () => {
   });
 
   test("resizes the image when the handle is dragged", async ({ page }) => {
-    await imageFileInput(page).setInputFiles(makeTestPng());
-    await editorContent(page).locator("img").click();
-
+    const src = `data:image/png;base64,${makeTestPng().buffer.toString("base64")}`;
+    await openEditor(page, {
+      value: `<p><img src="${src}" class="editor-image" style="width: 120px; height: auto"></p>`,
+    });
     const image = editorContent(page).locator("img");
-    const before = await image.boundingBox();
-    expect(before).not.toBeNull();
-
+    await image.click();
     const handle = page.getByLabel("Drag to resize image");
-    const handleBox = await handle.boundingBox();
-    expect(handleBox).not.toBeNull();
+    const dragHandle = async (deltaX: number) => {
+      const box = await handle.boundingBox();
+      expect(box).not.toBeNull();
+      const x = box!.x + box!.width / 2;
+      const y = box!.y + box!.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + deltaX, y, { steps: 5 });
+      await page.mouse.up();
+    };
 
-    await page.mouse.move(handleBox!.x + handleBox!.width / 2, handleBox!.y + handleBox!.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(handleBox!.x + 120, handleBox!.y + handleBox!.height / 2, { steps: 5 });
-    await page.mouse.up();
+    await dragHandle(60);
+    await expect(image).toHaveCSS("width", "180px");
+    await expect(changeOutput(page)).toContainText("width: 180px");
 
-    const after = await image.boundingBox();
-    expect(after).not.toBeNull();
-    expect(after!.width).toBeGreaterThan(before!.width);
+    await dragHandle(-200);
+    await expect(image).toHaveCSS("width", "80px");
+    await expect(changeOutput(page)).toContainText("width: 80px");
+
+    await floatingMenu(page).getByLabel("Close image menu").click();
+    await image.click();
+    await expect(image).toHaveCSS("width", "80px");
   });
 
   test("hides when the image menu is closed", async ({ page }) => {
